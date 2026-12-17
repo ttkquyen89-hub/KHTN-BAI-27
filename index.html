@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài 27: Thực Hành Hô Hấp Ở Thực Vật - Phòng Thí Nghiệm Ảo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts supporting Vietnamese diacritics -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js for subtle lab sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        tealLab: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom animations for lab visuals */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+        @keyframes floatMolecule {
+            0% { transform: translate(0, 0) scale(0.8); opacity: 0; }
+            20% { opacity: 0.95; }
+            80% { opacity: 0.9; }
+            100% { transform: translate(var(--tx, 45px), var(--ty, -65px)) scale(1.05); opacity: 0; }
+        }
+
+        @keyframes bubbleRise {
+            0% { transform: translateY(0) scale(0.7); opacity: 0; }
+            30% { opacity: 0.85; }
+            100% { transform: translateY(-42px) scale(1.1); opacity: 0; }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.35); }
+            50% { box-shadow: 0 0 0 10px rgba(13, 148, 136, 0); }
+        }
+
+        .molecule-anim {
+            animation: floatMolecule var(--dur, 2.8s) infinite ease-in-out;
+            animation-delay: var(--delay, 0s);
+        }
+
+        .bubble-anim {
+            animation: bubbleRise var(--dur, 2s) infinite ease-out;
+            animation-delay: var(--delay, 0s);
+        }
+
+        .pulse-cta {
+            animation: pulseGlow 2s infinite;
+        }
+
+        .bell-jar-glass {
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.5s ease;
+        }
+
+        .bell-jar-lifted {
+            transform: translateY(-78px);
+        }
+
+        /* Custom range slider */
+        input[type="range"] {
+            accent-color: #0d9488;
+        }
+
+        /* Smooth tab transitions */
+        .fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Bean interactive hover */
+        .bean-btn {
+            cursor: pointer;
+            transition: transform 0.18s ease, opacity 0.25s ease;
+        }
+        .bean-btn:hover {
+            transform: scale(1.22);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="bg-gradient-to-r from-tealLab-900 via-tealLab-700 to-emerald-600 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-white/15 backdrop-blur flex flex-col items-center justify-center border border-white/25 shrink-0">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider leading-none opacity-90">Bài</span>
+                    <span class="text-xl font-extrabold leading-tight">27</span>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-snug">
+                        THỰC HÀNH: HÔ HẤP Ở THỰC VẬT
+                    </h1>
+                    <p class="text-xs sm:text-sm text-teal-100 hidden sm:block">
+                        Phòng thí nghiệm ảo KHTN 7 • Chứng minh hô hấp tế bào qua sự nảy mầm của hạt
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Progress Badge -->
+                <div class="bg-white/15 backdrop-blur px-3 py-1.5 rounded-full border border-white/20 flex items-center gap-2 text-xs sm:text-sm font-semibold">
+                    <span class="text-amber-300">★</span>
+                    <span id="headerScore">0 / 100 điểm</span>
+                </div>
+                <!-- Sound Toggle -->
+                <button id="soundToggleBtn" onclick="toggleSound()" title="Bật/Tắt âm thanh phòng thí nghiệm"
+                    class="p-2 rounded-xl bg-white/15 hover:bg-white/25 transition border border-white/20 text-sm flex items-center gap-1.5">
+                    <span id="soundIcon">🔊</span>
+                    <span class="hidden md:inline text-xs font-medium" id="soundLabel">Âm thanh</span>
+                </button>
+                <!-- Objective Info Modal Trigger -->
+                <button onclick="openObjectiveModal()"
+                    class="p-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs sm:text-sm transition shadow-sm">
+                    🎯 Mục tiêu
+                </button>
+            </div>
+        </div>
+
+        <!-- Stage Navigation Stepper -->
+        <div class="bg-white/95 backdrop-blur border-b border-slate-200 text-slate-700">
+            <div class="max-w-6xl mx-auto px-2 sm:px-4 py-2">
+                <nav class="grid grid-cols-4 gap-1.5 sm:gap-3" aria-label="Tiến trình thực hành">
+                    <button onclick="switchStage(1)" id="tabBtn-1"
+                        class="stage-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 rounded-xl text-xs sm:text-sm font-bold transition border-2">
+                        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 tab-num">1</span>
+                        <span class="text-center leading-tight">I. Chuẩn bị</span>
+                    </button>
+                    <button onclick="switchStage(2)" id="tabBtn-2"
+                        class="stage-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 rounded-xl text-xs sm:text-sm font-bold transition border-2">
+                        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 tab-num">2</span>
+                        <span class="text-center leading-tight">Bước 1: Ươm hạt</span>
+                    </button>
+                    <button onclick="switchStage(3)" id="tabBtn-3"
+                        class="stage-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 rounded-xl text-xs sm:text-sm font-bold transition border-2">
+                        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 tab-num">3</span>
+                        <span class="text-center leading-tight">Bước 2–3: Thí nghiệm</span>
+                    </button>
+                    <button onclick="switchStage(4)" id="tabBtn-4"
+                        class="stage-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 rounded-xl text-xs sm:text-sm font-bold transition border-2">
+                        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 tab-num">4</span>
+                        <span class="text-center leading-tight">III. Kết quả &amp; Vận dụng</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-5 sm:py-6">
+
+        <!-- ======================================================= -->
+        <!-- STAGE 1: I – CHUẨN BỊ (EQUIPMENT & MATERIALS)           -->
+        <!-- ======================================================= -->
+        <section id="stage-1" class="stage-panel fade-in space-y-5">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-bold mb-1.5">PHẦN I – CHUẨN BỊ</span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800">Kiểm kê dụng cụ, mẫu vật &amp; hoá chất</h2>
+                        <p class="text-sm text-slate-600 mt-1">
+                            Nhấn vào từng vật dụng trên kệ để kiểm tra công dụng và đưa lên bàn thí nghiệm (<span id="prepCount" class="font-bold text-teal-700">0/8</span> món).
+                        </p>
+                    </div>
+                    <button onclick="collectAllPrepItems()" class="self-start md:self-center px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition">
+                        ⚡ Đưa nhanh tất cả lên bàn
+                    </button>
+                </div>
+
+                <!-- Grid of 8 Lab Items -->
+                <div id="prepGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                    <!-- Dynamically rendered by JS -->
+                </div>
+
+                <!-- Selected Item Inspector -->
+                <div id="prepInspector" class="mt-5 p-4 rounded-2xl bg-gradient-to-r from-teal-50 to-emerald-50 border border-teal-200 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                    <div id="inspectorIcon" class="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-3xl shrink-0">🔬</div>
+                    <div class="flex-1">
+                        <h3 id="inspectorTitle" class="font-bold text-teal-900 text-base">Chọn một dụng cụ hoặc mẫu vật bên trên</h3>
+                        <p id="inspectorDesc" class="text-sm text-slate-700 mt-0.5">
+                            Mỗi dụng cụ và hoá chất đều có vai trò riêng giúp thí nghiệm chứng minh hô hấp tế bào diễn ra chính xác.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Concept Check before moving on -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                <h3 class="font-bold text-slate-800 text-base sm:text-lg flex items-center gap-2 mb-3">
+                    <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-sm">💡</span>
+                    Kiểm tra nhanh kiến thức chuẩn bị
+                </h3>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <!-- Mini Quiz 1 -->
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <p class="font-semibold text-sm text-slate-800 mb-2.5">1. Vì sao trong thí nghiệm nên chọn hạt đậu xanh, hạt lạc, hạt đậu đỏ?</p>
+                        <div class="space-y-2 text-sm">
+                            <button onclick="checkPrepQuiz(1, false, this)" class="prep-q1 w-full text-left px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-400 transition">
+                                A. Vì chúng có vỏ dày và cứng, rất khó thấm nước.
+                            </button>
+                            <button onclick="checkPrepQuiz(1, true, this)" class="prep-q1 w-full text-left px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-400 transition">
+                                B. Vì chúng có vỏ mềm, dễ hút nước và nảy mầm nhanh.
+                            </button>
+                            <button onclick="checkPrepQuiz(1, false, this)" class="prep-q1 w-full text-left px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-400 transition">
+                                C. Vì chỉ có các loại hạt này mới hô hấp tế bào.
+                            </button>
+                        </div>
+                        <p id="prepQ1Feedback" class="text-xs mt-2 font-medium hidden"></p>
+                    </div>
+
+                    <!-- Mini Quiz 2 -->
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <p class="font-semibold text-sm text-slate-800 mb-2.5">2. Nước vôi trong Ca(OH)₂ dùng trong thí nghiệm để phát hiện khí nào?</p>
+                        <div class="space-y-2 text-sm">
+                            <button onclick="checkPrepQuiz(2, false, this)" class="prep-q2 w-full text-left px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-400 transition">
+                                A. Khí oxygen (O₂) làm nước vôi chuyển màu xanh.
+                            </button>
+                            <button onclick="checkPrepQuiz(2, false, this)" class="prep-q2 w-full text-left px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-400 transition">
+                                B. Khí nitrogen (N₂) tạo bọt khí sôi mạnh.
+                            </button>
+                            <button onclick="checkPrepQuiz(2, true, this)" class="prep-q2 w-full text-left px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-400 transition">
+                                C. Khí carbon dioxide (CO₂) tác dụng tạo kết tủa trắng (CaCO₃).
+                            </button>
+                        </div>
+                        <p id="prepQ2Feedback" class="text-xs mt-2 font-medium hidden"></p>
+                    </div>
+                </div>
+
+                <div class="mt-5 flex justify-end">
+                    <button onclick="switchStage(2)" class="px-6 py-3 rounded-xl bg-tealLab-600 hover:bg-tealLab-700 text-white font-bold text-sm shadow-md transition flex items-center gap-2">
+                        Sang Bước 1: Chuẩn bị hạt nảy mầm →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- STAGE 2: II – BƯỚC 1: CHUẨN BỊ HẠT NẢY MẦM              -->
+        <!-- ======================================================= -->
+        <section id="stage-2" class="stage-panel hidden fade-in space-y-5">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-1.5">PHẦN II – BƯỚC 1 (HÌNH 27.2)</span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800">Chuẩn bị hạt nảy mầm (4 thao tác)</h2>
+                    </div>
+                    <!-- Sub-step Indicator -->
+                    <div class="flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-xl">
+                        <button onclick="goSubStep(1)" id="subBtn-1" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">a) Chọn hạt</button>
+                        <button onclick="goSubStep(2)" id="subBtn-2" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">b) Ngâm 40°C</button>
+                        <button onclick="goSubStep(3)" id="subBtn-3" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">c–d) Lót ẩm</button>
+                        <button onclick="goSubStep(4)" id="subBtn-4" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">e) Ủ nảy mầm</button>
+                    </div>
+                </div>
+
+                <!-- SUB-STEP 1a: PICK GOOD SEEDS -->
+                <div id="substep-1" class="substep-view grid lg:grid-cols-2 gap-6 items-center">
+                    <div class="flex flex-col items-center">
+                        <div class="relative w-full max-w-[340px] aspect-square bg-slate-50 rounded-3xl border-2 border-slate-200 flex items-center justify-center p-4 shadow-inner">
+                            <!-- Interactive SVG Petri Dish with Beans -->
+                            <svg id="seedSortSvg" viewBox="0 0 300 300" class="w-full h-full select-none">
+                                <!-- Petri dish rim & glass -->
+                                <circle cx="150" cy="150" r="134" fill="#e2e8f0" stroke="#94a3b8" stroke-width="4"/>
+                                <circle cx="150" cy="150" r="124" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+                                <g id="beansLayer"></g>
+                            </svg>
+                            <div class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-white/90 backdrop-blur px-3 py-1 rounded-full border border-slate-200 text-xs font-bold text-slate-700 shadow-sm whitespace-nowrap">
+                                Hạt hỏng còn lại: <span id="badSeedsLeft" class="text-rose-600">5</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-amber-50 text-amber-800 text-xs font-bold border border-amber-200">
+                            Hình 27.2a • Thao tác tương tác
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-800">Chọn hạt chắc, loại bỏ hạt vỡ / bị mọt</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            Quan sát đĩa hạt đậu xanh bên cạnh. Hãy <strong>nhấn vào tất cả 5 hạt bị vỡ, lép (màu nâu xám) hoặc bị sâu mọt (có lỗ đen)</strong> để loại bỏ chúng, chỉ giữ lại những hạt đậu xanh căng chắc!
+                        </p>
+                        <div class="flex flex-wrap gap-3 text-xs">
+                            <span class="flex items-center gap-1.5 bg-emerald-50 text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 font-medium">
+                                <span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> Hạt chắc khỏe (Giữ lại)
+                            </span>
+                            <span class="flex items-center gap-1.5 bg-rose-50 text-rose-800 px-3 py-1.5 rounded-lg border border-rose-200 font-medium">
+                                <span class="w-3 h-3 rounded-full bg-amber-800 inline-block"></span> Hạt vỡ / bị mọt (Nhấn để loại bỏ)
+                            </span>
+                        </div>
+                        <div id="sortFeedback" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700">
+                            👆 Bắt đầu nhấn vào các hạt hỏng trên đĩa Petri nhé!
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="initSeedSorting()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                                ↺ Làm lại
+                            </button>
+                            <button id="nextFrom1a" onclick="goSubStep(2)" disabled
+                                class="px-5 py-2.5 rounded-xl bg-tealLab-600 text-white text-sm font-bold transition disabled:opacity-40 disabled:cursor-not-allowed hover:bg-tealLab-700">
+                                Tiếp tục: Ngâm hạt →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-STEP 1b: SOAKING IN 40°C WARM WATER -->
+                <div id="substep-2" class="substep-view hidden grid lg:grid-cols-2 gap-6 items-center">
+                    <div class="flex flex-col items-center">
+                        <div class="relative w-full max-w-[340px] aspect-square bg-slate-50 rounded-3xl border-2 border-slate-200 flex items-center justify-center p-4 shadow-inner">
+                            <svg viewBox="0 0 300 300" class="w-full h-full">
+                                <!-- Glass Beaker -->
+                                <path d="M75 65 L85 245 Q87 260 105 260 L195 260 Q213 260 215 245 L225 65" fill="#ffffff" fill-opacity="0.7" stroke="#64748b" stroke-width="4" stroke-linejoin="round"/>
+                                <!-- Water Fill -->
+                                <path id="soakWaterPath" d="M84 245 L216 245 L216 245 Q213 258 195 258 L105 258 Q87 258 84 245 Z" fill="#38bdf8" fill-opacity="0.35" style="transition: all 0.8s ease;"/>
+                                <!-- Graduation Marks -->
+                                <line x1="92" y1="120" x2="112" y2="120" stroke="#94a3b8" stroke-width="2"/>
+                                <line x1="94" y1="160" x2="110" y2="160" stroke="#94a3b8" stroke-width="2"/>
+                                <line x1="96" y1="200" x2="112" y2="200" stroke="#94a3b8" stroke-width="2"/>
+                                <text x="116" y="124" font-size="10" fill="#64748b" font-weight="bold">250ml</text>
+                                <text x="116" y="204" font-size="10" fill="#64748b" font-weight="bold">100ml</text>
+
+                                <!-- Beans at Bottom -->
+                                <g id="soakBeansGroup"></g>
+
+                                <!-- Steam lines if hot -->
+                                <g id="steamLines" opacity="0" style="transition: opacity 0.4s;">
+                                    <path d="M120 75 Q112 55 122 38" stroke="#94a3b8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                                    <path d="M150 70 Q142 48 152 30" stroke="#94a3b8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                                    <path d="M180 75 Q172 55 182 38" stroke="#94a3b8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                                </g>
+
+                                <!-- Thermometer inside beaker -->
+                                <g transform="translate(185, 35) rotate(8)">
+                                    <rect x="0" y="0" width="12" height="150" rx="6" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+                                    <circle cx="6" cy="152" r="10" fill="#ef4444" stroke="#475569" stroke-width="2"/>
+                                    <rect id="thermoMercury" x="3.5" y="75" width="5" height="75" rx="2.5" fill="#ef4444" style="transition: all 0.25s;"/>
+                                </g>
+
+                                <!-- Beaker Lip -->
+                                <path d="M70 65 Q150 74 230 65" fill="none" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+                            </svg>
+                            <!-- Live Temp Pill -->
+                            <div class="absolute top-3 right-3 bg-white/95 px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm text-center">
+                                <div class="text-[10px] font-bold text-slate-500 uppercase">Nhiệt kế</div>
+                                <div id="soakTempDisplay" class="text-lg font-extrabold text-amber-600">40°C</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-sky-50 text-sky-800 text-xs font-bold border border-sky-200">
+                            Hình 27.2b • Ngâm hạt trong nước ấm
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-800">Điều chỉnh nhiệt độ nước ấm (~40°C) và ngâm 2 giờ</h3>
+                        <p class="text-sm text-slate-600">
+                            Hãy kéo thanh nhiệt kế đến nhiệt độ thích hợp theo hướng dẫn SGK (khoảng <strong>38°C – 42°C</strong>), sau đó nhấn <strong>Rót nước &amp; Ngâm 2 giờ</strong>. Thử nghiệm xem chuyện gì xảy ra nếu nước quá lạnh hoặc quá nóng!
+                        </p>
+
+                        <!-- Temperature Control -->
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                            <div class="flex justify-between text-xs font-bold">
+                                <span class="text-sky-600">❄️ Lạnh (15°C)</span>
+                                <span class="text-emerald-700">✅ Tối ưu (~40°C)</span>
+                                <span class="text-rose-600">🔥 Quá nóng (80°C)</span>
+                            </div>
+                            <input id="soakTempSlider" type="range" min="15" max="80" value="25" oninput="updateSoakTemp(this.value)" class="w-full h-2.5 rounded-lg cursor-pointer">
+                        </div>
+
+                        <div id="soakFeedback" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700">
+                            🌡️ Hiện tại nước đang ở <strong>25°C</strong>. Hãy chỉnh lên khoảng <strong>40°C</strong> rồi rót nước ngâm hạt!
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="runSoaking()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold shadow-sm transition">
+                                💧 Rót nước &amp; Ngâm 2 giờ
+                            </button>
+                            <button id="nextFrom1b" onclick="goSubStep(3)" disabled
+                                class="px-5 py-2.5 rounded-xl bg-tealLab-600 hover:bg-tealLab-700 text-white text-sm font-bold transition disabled:opacity-40 disabled:cursor-not-allowed">
+                                Tiếp tục: Lót đĩa Petri →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-STEP 1c & 1d: PETRI DISH WITH MOIST COTTON/PAPER -->
+                <div id="substep-3" class="substep-view hidden grid lg:grid-cols-2 gap-6 items-center">
+                    <div class="flex flex-col items-center">
+                        <div class="relative w-full max-w-[340px] aspect-square bg-slate-50 rounded-3xl border-2 border-slate-200 flex items-center justify-center p-4 shadow-inner">
+                            <svg viewBox="0 0 300 300" class="w-full h-full">
+                                <!-- Petri Dish Base -->
+                                <circle cx="150" cy="150" r="130" fill="#e2e8f0" stroke="#94a3b8" stroke-width="4"/>
+                                <circle cx="150" cy="150" r="120" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+
+                                <!-- Layer 1: Bottom Wet Cotton/Paper -->
+                                <g id="layerBottomCotton" opacity="0" style="transition: opacity 0.5s;">
+                                    <circle cx="150" cy="150" r="112" fill="#e0f2fe" stroke="#bae6fd" stroke-width="2" stroke-dasharray="6 4"/>
+                                    <text x="150" y="242" text-anchor="middle" font-size="11" fill="#0369a1" font-weight="bold">Lớp bông/giấy thấm ẩm dưới</text>
+                                </g>
+
+                                <!-- Layer 2: Spread Soaked Beans -->
+                                <g id="layerPetriBeans" opacity="0" style="transition: opacity 0.5s;"></g>
+
+                                <!-- Layer 3: Top Wet Cotton Blanket -->
+                                <g id="layerTopCotton" opacity="0" style="transition: opacity 0.6s;">
+                                    <path d="M58 145 Q75 72 150 66 Q228 70 242 145 Q232 228 150 234 Q68 228 58 145 Z"
+                                          fill="#f8fafc" fill-opacity="0.88" stroke="#93c5fd" stroke-width="2.5"/>
+                                    <path d="M90 120 Q150 100 205 130 M85 165 Q150 185 215 160 M115 95 Q145 145 110 200"
+                                          stroke="#cbd5e1" stroke-width="2" fill="none" stroke-linecap="round"/>
+                                    <text x="150" y="154" text-anchor="middle" font-size="12" fill="#0f766e" font-weight="bold">Lớp bông thấm ẩm phủ trên</text>
+                                </g>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-teal-50 text-teal-800 text-xs font-bold border border-teal-200">
+                            Hình 27.2c &amp; 27.2d • Tạo độ ẩm trên đĩa Petri
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-800">Thực hiện đúng thứ tự 3 lớp giữ ẩm cho hạt</h3>
+                        <p class="text-sm text-slate-600">
+                            Nhấn lần lượt theo đúng quy trình SGK để lót ẩm cho đĩa Petri (giúp hạt luôn đủ ẩm mà vẫn thoáng khí để lấy O₂):
+                        </p>
+
+                        <div class="space-y-2.5">
+                            <button id="petriStepBtn-1" onclick="doPetriLayer(1)"
+                                class="w-full text-left p-3.5 rounded-xl border-2 border-teal-500 bg-teal-50 hover:bg-teal-100 font-bold text-sm text-teal-900 transition flex items-center justify-between">
+                                <span>1️⃣ Lót lớp bông/giấy thấm đã thấm nước vào đáy đĩa</span>
+                                <span id="petriCheck-1" class="text-xs px-2 py-0.5 rounded-full bg-white text-teal-700">Thực hiện</span>
+                            </button>
+                            <button id="petriStepBtn-2" onclick="doPetriLayer(2)" disabled
+                                class="w-full text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 font-bold text-sm text-slate-500 transition flex items-center justify-between disabled:opacity-50">
+                                <span>2️⃣ Rải đều hạt đậu vừa ngâm lên trên lớp bông ẩm</span>
+                                <span id="petriCheck-2" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Chờ bước 1</span>
+                            </button>
+                            <button id="petriStepBtn-3" onclick="doPetriLayer(3)" disabled
+                                class="w-full text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 font-bold text-sm text-slate-500 transition flex items-center justify-between disabled:opacity-50">
+                                <span>3️⃣ Đậy thêm lớp bông/giấy thấm đã thấm nước lên trên</span>
+                                <span id="petriCheck-3" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Chờ bước 2</span>
+                            </button>
+                        </div>
+
+                        <div class="flex justify-between items-center pt-1">
+                            <button onclick="resetPetriLayers()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+                                ↺ Xếp lại
+                            </button>
+                            <button id="nextFrom1cd" onclick="goSubStep(4)" disabled
+                                class="px-5 py-2.5 rounded-xl bg-tealLab-600 hover:bg-tealLab-700 text-white text-sm font-bold transition disabled:opacity-40 disabled:cursor-not-allowed">
+                                Tiếp tục: Ủ hạt nảy mầm →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-STEP 1e: INCUBATOR 30-35°C SPROUTING -->
+                <div id="substep-4" class="substep-view hidden grid lg:grid-cols-2 gap-6 items-center">
+                    <div class="flex flex-col items-center">
+                        <div class="relative w-full max-w-[350px] bg-slate-800 rounded-3xl p-4 shadow-xl border-4 border-slate-700">
+                            <!-- Incubator Header LED -->
+                            <div class="flex items-center justify-between bg-slate-900 rounded-xl px-3.5 py-2 mb-3 border border-slate-700">
+                                <span class="text-xs font-bold text-slate-300 tracking-wide">TỦ ẤM SINH HỌC</span>
+                                <div class="flex items-center gap-2">
+                                    <span id="incStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+                                    <span id="incTempLed" class="font-mono text-base font-extrabold text-emerald-400">32°C</span>
+                                </div>
+                            </div>
+                            <!-- Incubator Glass Window -->
+                            <div class="bg-gradient-to-b from-amber-50/90 to-slate-100 rounded-2xl p-3 border-2 border-slate-600 aspect-[4/3] flex items-center justify-center relative overflow-hidden">
+                                <svg viewBox="0 0 280 210" class="w-full h-full">
+                                    <!-- Shelf -->
+                                    <rect x="20" y="168" width="240" height="8" rx="4" fill="#94a3b8"/>
+                                    <!-- Petri Dish top-angled / zoom view -->
+                                    <circle cx="140" cy="100" r="76" fill="#e2e8f0" stroke="#64748b" stroke-width="3"/>
+                                    <circle cx="140" cy="100" r="68" fill="#f8fafc"/>
+                                    <g id="sproutingBeansGroup"></g>
+                                </svg>
+                                <div id="sproutTimeBadge" class="absolute bottom-2 right-2 bg-slate-900/80 text-white text-xs font-bold px-2.5 py-1 rounded-lg">
+                                    Thời gian ủ: 0 giờ
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
+                            Hình 27.2e • Ủ hạt nảy mầm
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-800">Ủ đĩa hạt trong tủ ấm (30°C – 35°C)</h3>
+                        <p class="text-sm text-slate-600">
+                            Chỉnh nhiệt độ tủ ấm vào khoảng tối ưu <strong>30°C – 35°C</strong> (hoặc nhiệt độ phòng ấm), sau đó nhấn <strong>Bật tủ ấm</strong> để quan sát hạt nảy mầm rễ trắng!
+                        </p>
+
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                            <div class="flex justify-between text-xs font-bold">
+                                <span class="text-sky-600">10°C (Quá lạnh)</span>
+                                <span class="text-emerald-700">30°C – 35°C (Tối ưu)</span>
+                                <span class="text-rose-600">55°C (Quá nóng)</span>
+                            </div>
+                            <input id="incTempSlider" type="range" min="10" max="55" value="32" oninput="updateIncTemp(this.value)" class="w-full h-2.5 rounded-lg cursor-pointer">
+                        </div>
+
+                        <div id="incFeedback" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700">
+                            🔥 Tủ ấm đang cài đặt ở <strong>32°C</strong>. Nhấn nút bên dưới để bắt đầu ủ hạt!
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button id="startIncBtn" onclick="startIncubation()"
+                                class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold shadow-sm transition">
+                                ▶ Bật tủ ấm (Tua nhanh 24 giờ)
+                            </button>
+                            <button id="goToStage3Btn" onclick="switchStage(3)" disabled
+                                class="px-5 py-2.5 rounded-xl bg-tealLab-600 hover:bg-tealLab-700 text-white text-sm font-bold shadow-md transition disabled:opacity-40 disabled:cursor-not-allowed">
+                                Sang Bước 2 &amp; 3: Làm thí nghiệm Chuông A–B →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- STAGE 3: BƯỚC 2 & 3 – BỐ TRÍ CHUÔNG A–B & QUAN SÁT      -->
+        <!-- ======================================================= -->
+        <section id="stage-3" class="stage-panel hidden fade-in space-y-5">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-bold mb-1.5">PHẦN II – BƯỚC 2 &amp; BƯỚC 3 (HÌNH 27.3)</span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800">Bố trí thí nghiệm 2 chuông thuỷ tinh &amp; Quan sát sau 1 giờ</h2>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="flex items-center gap-2 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-xl cursor-pointer text-xs font-bold text-indigo-800">
+                            <input id="molecularToggle" type="checkbox" checked onchange="toggleMolecularOverlay()" class="rounded text-indigo-600">
+                            🔬 Hiển thị phân tử CO₂ &amp; O₂
+                        </label>
+                        <button onclick="resetBellExperiment()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                            ↺ Bố trí lại
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2 Setup Tray -->
+                <div id="setupTrayBox" class="mb-5 p-4 rounded-2xl bg-amber-50/70 border border-amber-200">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                        <p class="text-sm font-bold text-amber-950">
+                            📦 Bước 2 – Khay mẫu vật: <span class="font-normal">Chọn một vật phẩm bên dưới rồi nhấn vào <strong>Chuông A</strong> hoặc <strong>Chuông B</strong> để đặt vào đúng vị trí!</span>
+                        </p>
+                        <button onclick="autoSetupBells()" class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-bold transition">
+                            ✨ Xếp tự động theo Hình 27.3
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5" id="trayItemsContainer">
+                        <button id="tray-seeds" onclick="selectTrayItem('seeds')"
+                            class="tray-item px-3.5 py-2 rounded-xl bg-white border-2 border-slate-200 hover:border-teal-500 text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm transition">
+                            🌱 Đĩa hạt đậu nảy mầm
+                        </button>
+                        <button id="tray-beakerA" onclick="selectTrayItem('beakerA')"
+                            class="tray-item px-3.5 py-2 rounded-xl bg-white border-2 border-slate-200 hover:border-teal-500 text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm transition">
+                            🥛 Cốc nước vôi trong (nhãn A)
+                        </button>
+                        <button id="tray-beakerB" onclick="selectTrayItem('beakerB')"
+                            class="tray-item px-3.5 py-2 rounded-xl bg-white border-2 border-slate-200 hover:border-teal-500 text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm transition">
+                            🥛 Cốc nước vôi trong (nhãn B)
+                        </button>
+                    </div>
+                    <p id="setupHint" class="text-xs text-slate-600 mt-2.5 font-medium">
+                        💡 Gợi ý SGK: Chuông A gồm <strong>đĩa hạt nảy mầm + cốc nước vôi trong A</strong>. Chuông B (đối chứng) chỉ có <strong>cốc nước vôi trong B</strong>.
+                    </p>
+                </div>
+
+                <!-- Interactive Virtual Lab Bench: Bell Jar A & Bell Jar B -->
+                <div class="grid md:grid-cols-2 gap-4 sm:gap-6">
+
+                    <!-- ===== CHUÔNG A ===== -->
+                    <div id="bellCardA" onclick="placeInBell('A')"
+                        class="relative bg-gradient-to-b from-slate-50 to-slate-100 rounded-3xl border-2 border-slate-200 p-4 cursor-pointer hover:border-teal-400 transition overflow-hidden">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-3 py-1 rounded-full bg-tealLab-700 text-white text-xs font-extrabold tracking-wide">CHUÔNG A (THÍ NGHIỆM)</span>
+                            <span id="co2MeterA" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700">
+                                CO₂: 0.04%
+                            </span>
+                        </div>
+
+                        <div class="relative w-full aspect-[4/3.6] flex items-center justify-center">
+                            <svg viewBox="0 0 320 290" class="w-full h-full overflow-visible">
+                                <!-- Lab Bench Surface -->
+                                <ellipse cx="160" cy="258" rx="135" ry="18" fill="#cbd5e1"/>
+                                <ellipse cx="160" cy="254" rx="126" ry="14" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+
+                                <!-- Petri Dish with Sprouting Seeds (Hidden until placed) -->
+                                <g id="bellA-seeds" opacity="0" style="transition: opacity 0.4s;">
+                                    <ellipse cx="108" cy="242" rx="46" ry="13" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+                                    <ellipse cx="108" cy="238" rx="42" ry="10" fill="#f8fafc"/>
+                                    <!-- Sprouted mung beans cluster -->
+                                    <g fill="#4d7c0f">
+                                        <ellipse cx="88" cy="237" rx="5" ry="3.5"/><path d="M88 234 Q84 226 89 224" stroke="#fef9c3" stroke-width="2" fill="none"/>
+                                        <ellipse cx="99" cy="234" rx="5.5" ry="3.5"/><path d="M99 231 Q102 222 108 223" stroke="#fef9c3" stroke-width="2" fill="none"/>
+                                        <ellipse cx="111" cy="239" rx="5" ry="3.5"/><path d="M111 236 Q116 227 112 223" stroke="#fef9c3" stroke-width="2" fill="none"/>
+                                        <ellipse cx="122" cy="235" rx="5.5" ry="3.5"/><path d="M122 232 Q127 224 131 226" stroke="#fef9c3" stroke-width="2" fill="none"/>
+                                        <ellipse cx="96" cy="242" rx="5" ry="3.2"/><path d="M96 239 Q91 231 95 228" stroke="#fef9c3" stroke-width="2" fill="none"/>
+                                        <ellipse cx="118" cy="242" rx="5" ry="3.2"/><path d="M118 239 Q124 232 121 228" stroke="#fef9c3" stroke-width="2" fill="none"/>
+                                        <ellipse cx="132" cy="239" rx="4.5" ry="3"/><path d="M132 236 Q137 229 135 226" stroke="#fef9c3" stroke-width="1.8" fill="none"/>
+                                    </g>
+                                    <text x="108" y="268" text-anchor="middle" font-size="10" fill="#334155" font-weight="bold">Đĩa hạt nảy mầm</text>
+                                </g>
+
+                                <!-- Beaker A with Limewater -->
+                                <g id="bellA-beaker" opacity="0" style="transition: opacity 0.4s;">
+                                    <!-- Beaker body -->
+                                    <path d="M174 176 L178 244 Q180 252 190 252 L226 252 Q236 252 238 244 L242 176 Z"
+                                          fill="#ffffff" fill-opacity="0.75" stroke="#64748b" stroke-width="2.5"/>
+                                    <!-- Limewater liquid -->
+                                    <path id="beakerA-liquid" d="M177 204 L239 204 L237 244 Q236 250 226 250 L190 250 Q180 250 179 244 Z"
+                                          fill="#e0f2fe" fill-opacity="0.7" style="transition: fill 0.4s, fill-opacity 0.4s;"/>
+                                    <!-- White CaCO3 Scum / Precipitate Layer on Surface -->
+                                    <ellipse id="beakerA-scum" cx="208" cy="204" rx="30" ry="6" fill="#ffffff" fill-opacity="0" stroke="#e2e8f0" stroke-width="1" style="transition: all 0.4s;"/>
+                                    <!-- CaCO3 flaky particles inside water -->
+                                    <g id="beakerA-flakes" opacity="0" style="transition: opacity 0.4s;">
+                                        <circle cx="192" cy="214" r="2.2" fill="#ffffff"/>
+                                        <circle cx="212" cy="218" r="2.6" fill="#ffffff"/>
+                                        <circle cx="225" cy="212" r="2" fill="#ffffff"/>
+                                        <circle cx="202" cy="226" r="2.5" fill="#ffffff"/>
+                                        <circle cx="218" cy="233" r="2.2" fill="#ffffff"/>
+                                        <circle cx="195" cy="238" r="2.8" fill="#ffffff"/>
+                                        <circle cx="209" cy="244" r="3" fill="#ffffff"/>
+                                    </g>
+                                    <!-- Beaker top rim -->
+                                    <ellipse cx="208" cy="176" rx="34" ry="6" fill="none" stroke="#64748b" stroke-width="2.5"/>
+                                    <!-- Label A on beaker -->
+                                    <rect x="195" y="218" width="26" height="16" rx="3" fill="#ffffff" stroke="#0d9488" stroke-width="1.2"/>
+                                    <text x="208" y="230" text-anchor="middle" font-size="10" font-weight="800" fill="#0f766e">Cốc A</text>
+                                </g>
+
+                                <!-- Molecular Animation Overlay (CO2 released from seeds -> Beaker A) -->
+                                <g id="moleculesA" opacity="0">
+                                    <!-- CO2 red/orange molecules drifting -->
+                                    <g class="molecule-anim" style="--tx: 75px; --ty: -55px; --dur: 2.6s; --delay: 0s;">
+                                        <circle cx="105" cy="222" r="7" fill="#f97316"/>
+                                        <text x="105" y="225" text-anchor="middle" font-size="6.5" fill="white" font-weight="bold">CO₂</text>
+                                    </g>
+                                    <g class="molecule-anim" style="--tx: 98px; --ty: -28px; --dur: 3.1s; --delay: 0.6s;">
+                                        <circle cx="115" cy="225" r="7" fill="#ea580c"/>
+                                        <text x="115" y="228" text-anchor="middle" font-size="6.5" fill="white" font-weight="bold">CO₂</text>
+                                    </g>
+                                    <g class="molecule-anim" style="--tx: 45px; --ty: -95px; --dur: 3.4s; --delay: 1.2s;">
+                                        <circle cx="95" cy="220" r="7" fill="#f97316"/>
+                                        <text x="95" y="223" text-anchor="middle" font-size="6.5" fill="white" font-weight="bold">CO₂</text>
+                                    </g>
+                                    <g class="molecule-anim" style="--tx: 88px; --ty: -18px; --dur: 2.3s; --delay: 1.7s;">
+                                        <circle cx="122" cy="226" r="7" fill="#ef4444"/>
+                                        <text x="122" y="229" text-anchor="middle" font-size="6.5" fill="white" font-weight="bold">CO₂</text>
+                                    </g>
+                                    <!-- O2 blue molecules absorbed by seeds -->
+                                    <g class="molecule-anim" style="--tx: -25px; --ty: 60px; --dur: 3.2s; --delay: 0.3s;">
+                                        <circle cx="135" cy="155" r="6" fill="#0ea5e9"/>
+                                        <text x="135" y="157.5" text-anchor="middle" font-size="6" fill="white" font-weight="bold">O₂</text>
+                                    </g>
+                                </g>
+
+                                <!-- Glass Bell Jar Dome A -->
+                                <g id="bellDomeA" class="bell-jar-glass">
+                                    <!-- Knob -->
+                                    <circle cx="160" cy="36" r="13" fill="url(#glassGrad)" stroke="#64748b" stroke-width="2.5"/>
+                                    <rect x="154" y="47" width="12" height="10" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+                                    <!-- Dome body -->
+                                    <path d="M54 252 L54 140 Q54 55 160 55 Q266 55 266 140 L266 252"
+                                          fill="url(#glassGrad)" stroke="#64748b" stroke-width="3"/>
+                                    <!-- Glass shine -->
+                                    <path d="M74 235 L74 140 Q74 82 126 72" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+                                    <!-- Slight condensation mist when running -->
+                                    <g id="mistA" opacity="0" style="transition: opacity 0.5s;">
+                                        <circle cx="85" cy="175" r="2" fill="#94a3b8"/>
+                                        <circle cx="92" cy="195" r="1.5" fill="#94a3b8"/>
+                                        <circle cx="242" cy="160" r="2" fill="#94a3b8"/>
+                                        <circle cx="235" cy="185" r="1.8" fill="#94a3b8"/>
+                                    </g>
+                                    <!-- Bottom glass rim -->
+                                    <ellipse cx="160" cy="252" rx="108" ry="12" fill="none" stroke="#64748b" stroke-width="3"/>
+                                    <!-- Bell Label -->
+                                    <rect x="132" y="80" width="56" height="20" rx="6" fill="#0f766e" fill-opacity="0.9"/>
+                                    <text x="160" y="94" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">Chuông A</text>
+                                </g>
+
+                                <defs>
+                                    <linearGradient id="glassGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                        <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.32"/>
+                                        <stop offset="35%" stop-color="#ffffff" stop-opacity="0.14"/>
+                                        <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.28"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                        </div>
+
+                        <div id="statusA" class="mt-2 p-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-600 text-center font-medium">
+                            Chưa đặt đủ mẫu vật (Cần: Đĩa hạt nảy mầm + Cốc nước vôi A)
+                        </div>
+                    </div>
+
+                    <!-- ===== CHUÔNG B ===== -->
+                    <div id="bellCardB" onclick="placeInBell('B')"
+                        class="relative bg-gradient-to-b from-slate-50 to-slate-100 rounded-3xl border-2 border-slate-200 p-4 cursor-pointer hover:border-teal-400 transition overflow-hidden">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-3 py-1 rounded-full bg-slate-600 text-white text-xs font-extrabold tracking-wide">CHUÔNG B (ĐỐI CHỨNG)</span>
+                            <span id="co2MeterB" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700">
+                                CO₂: 0.04%
+                            </span>
+                        </div>
+
+                        <div class="relative w-full aspect-[4/3.6] flex items-center justify-center">
+                            <svg viewBox="0 0 320 290" class="w-full h-full overflow-visible">
+                                <!-- Lab Bench Surface -->
+                                <ellipse cx="160" cy="258" rx="135" ry="18" fill="#cbd5e1"/>
+                                <ellipse cx="160" cy="254" rx="126" ry="14" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+
+                                <!-- Beaker B centered -->
+                                <g id="bellB-beaker" opacity="0" style="transition: opacity 0.4s;">
+                                    <path d="M126 176 L130 244 Q132 252 142 252 L178 252 Q188 252 190 244 L194 176 Z"
+                                          fill="#ffffff" fill-opacity="0.75" stroke="#64748b" stroke-width="2.5"/>
+                                    <!-- Clear Limewater liquid -->
+                                    <path id="beakerB-liquid" d="M129 204 L191 204 L189 244 Q188 250 178 250 L142 250 Q132 250 131 244 Z"
+                                          fill="#e0f2fe" fill-opacity="0.65"/>
+                                    <!-- Surface (stays clear) -->
+                                    <ellipse id="beakerB-scum" cx="160" cy="204" rx="30" ry="6" fill="#ffffff" fill-opacity="0.06" stroke="#bae6fd" stroke-width="1"/>
+                                    <ellipse cx="160" cy="176" rx="34" ry="6" fill="none" stroke="#64748b" stroke-width="2.5"/>
+                                    <!-- Label B -->
+                                    <rect x="147" y="218" width="26" height="16" rx="3" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+                                    <text x="160" y="230" text-anchor="middle" font-size="10" font-weight="800" fill="#334155">Cốc B</text>
+                                </g>
+
+                                <!-- Glass Bell Jar Dome B -->
+                                <g id="bellDomeB" class="bell-jar-glass">
+                                    <circle cx="160" cy="36" r="13" fill="url(#glassGrad)" stroke="#64748b" stroke-width="2.5"/>
+                                    <rect x="154" y="47" width="12" height="10" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+                                    <path d="M54 252 L54 140 Q54 55 160 55 Q266 55 266 140 L266 252"
+                                          fill="url(#glassGrad)" stroke="#64748b" stroke-width="3"/>
+                                    <path d="M74 235 L74 140 Q74 82 126 72" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+                                    <ellipse cx="160" cy="252" rx="108" ry="12" fill="none" stroke="#64748b" stroke-width="3"/>
+                                    <rect x="132" y="80" width="56" height="20" rx="6" fill="#475569" fill-opacity="0.9"/>
+                                    <text x="160" y="94" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">Chuông B</text>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <div id="statusB" class="mt-2 p-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-600 text-center font-medium">
+                            Chưa đặt mẫu vật (Cần: Cốc nước vôi B làm đối chứng)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulation Timeline & Controls (Bước 3) -->
+                <div class="mt-5 p-4 sm:p-5 rounded-2xl bg-slate-900 text-white space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-2xl">⏱️</div>
+                            <div>
+                                <div class="text-xs text-slate-400 font-semibold uppercase">Bước 3: Thời gian tiến hành thí nghiệm</div>
+                                <div class="text-lg font-extrabold flex items-center gap-2">
+                                    <span id="expTimerText" class="text-teal-300 font-mono">00 phút</span>
+                                    <span class="text-xs font-normal text-slate-400">/ 60 phút (1 giờ)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button id="runExpBtn" onclick="startBellSimulation()" disabled
+                                class="px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+                                ▶ Bắt đầu thí nghiệm (1 giờ)
+                            </button>
+                            <button id="liftBellBtn" onclick="toggleLiftBells()" disabled
+                                class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+                                🔍 Mở 2 chuông &amp; Soi bề mặt cốc
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Scrubber -->
+                    <div class="space-y-1">
+                        <input id="expTimeSlider" type="range" min="0" max="60" value="0" disabled oninput="setExperimentMinute(Number(this.value))"
+                            class="w-full h-2 rounded-lg cursor-pointer disabled:opacity-40">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-mono">
+                            <span>0 phút</span>
+                            <span>15 phút</span>
+                            <span>30 phút</span>
+                            <span>45 phút</span>
+                            <span>60 phút (1 giờ)</span>
+                        </div>
+                    </div>
+
+                    <!-- Chemical Equation & Phenomenon Live Banner -->
+                    <div id="reactionBanner" class="hidden p-3.5 rounded-xl bg-white/10 border border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                        <div class="text-xs sm:text-sm">
+                            <span class="font-bold text-amber-300">Phản ứng hoá học trong Cốc A:</span>
+                            <span class="font-mono bg-slate-950/60 px-2.5 py-1 rounded-lg text-teal-200 ml-1 inline-block mt-1 sm:mt-0">
+                                CO₂ + Ca(OH)₂ → CaCO₃↓ (váng trắng đục) + H₂O
+                            </span>
+                        </div>
+                        <button onclick="switchStage(4)" class="shrink-0 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition">
+                            Ghi Bảng 27.1 &amp; Trả lời câu hỏi →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Top-Down Zoom Inspection Modal / Panel (Visible when bells lifted) -->
+                <div id="zoomInspectPanel" class="hidden mt-5 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-teal-50 to-sky-50 border-2 border-teal-300 fade-in">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-extrabold text-teal-900 text-base sm:text-lg flex items-center gap-2">
+                            🔎 Quan sát cận cảnh từ trên xuống bề mặt 2 cốc nước vôi trong sau 1 giờ
+                        </h3>
+                        <button onclick="document.getElementById('zoomInspectPanel').classList.add('hidden')" class="text-slate-500 hover:text-slate-800 text-sm font-bold">✕ Đóng</button>
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div class="bg-white rounded-2xl p-4 border border-teal-200 flex items-center gap-4">
+                            <svg viewBox="0 0 120 120" class="w-24 h-24 shrink-0">
+                                <circle cx="60" cy="60" r="54" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
+                                <circle cx="60" cy="60" r="48" fill="#e0f2fe"/>
+                                <!-- Thick white CaCO3 crust -->
+                                <circle cx="60" cy="60" r="47" fill="#ffffff" fill-opacity="0.86"/>
+                                <path d="M25 55 Q48 40 70 58 T98 50 M30 75 Q58 68 85 82" stroke="#cbd5e1" stroke-width="2" fill="none"/>
+                                <circle cx="45" cy="42" r="9" fill="#f8fafc" opacity="0.9"/>
+                                <circle cx="76" cy="66" r="11" fill="#f1f5f9" opacity="0.95"/>
+                            </svg>
+                            <div>
+                                <div class="font-extrabold text-teal-800 text-sm">Cốc nước vôi A (Có hạt nảy mầm)</div>
+                                <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                                    Xuất hiện <strong>lớp váng trắng đục khá dày</strong> phủ trên bề mặt (kết tủa CaCO₃) do hạt nảy mầm hô hấp thải ra rất nhiều khí CO₂.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-2xl p-4 border border-slate-200 flex items-center gap-4">
+                            <svg viewBox="0 0 120 120" class="w-24 h-24 shrink-0">
+                                <circle cx="60" cy="60" r="54" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
+                                <circle cx="60" cy="60" r="48" fill="#e0f2fe"/>
+                                <path d="M32 45 Q45 30 62 32" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.8"/>
+                            </svg>
+                            <div>
+                                <div class="font-extrabold text-slate-700 text-sm">Cốc nước vôi B (Không có hạt)</div>
+                                <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                                    Bề mặt nước vôi <strong>vẫn trong suốt, hầu như không thay đổi</strong> (không có hoặc chỉ có vệt cực mờ không đáng kể vì lượng CO₂ tự nhiên trong chuông rất ít).
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- STAGE 4: III – KẾT QUẢ (BẢNG 27.1) & CÂU HỎI VẬN DỤNG   -->
+        <!-- ======================================================= -->
+        <section id="stage-4" class="stage-panel hidden fade-in space-y-6">
+
+            <!-- 1. BẢNG 27.1 & KẾT LUẬN -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                <span class="inline-block px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-bold mb-1.5">PHẦN III – KẾT QUẢ THÍ NGHIỆM</span>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 mb-4">1. Hoàn thành Bảng 27.1 &amp; 2. Giải thích – Kết luận</h2>
+
+                <!-- Table 27.1 -->
+                <div class="overflow-x-auto rounded-2xl border border-slate-200 mb-5">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-tealLab-700 text-white text-sm">
+                                <th class="p-3.5 font-bold w-1/3">Thí nghiệm</th>
+                                <th class="p-3.5 font-bold w-2/3">Hiện tượng / Kết quả trên bề mặt cốc nước vôi trong</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 text-sm">
+                            <tr class="bg-teal-50/40">
+                                <td class="p-3.5 font-bold text-teal-900">
+                                    Chuông A<br>
+                                    <span class="text-xs font-normal text-slate-500">(Có đĩa hạt nảy mầm + cốc nước vôi A)</span>
+                                </td>
+                                <td class="p-3.5">
+                                    <select id="ansTableA" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                        <option value="">-- Chọn hiện tượng quan sát được ở Chuông A --</option>
+                                        <option value="clear">Nước vôi vẫn hoàn toàn trong suốt, không có hiện tượng gì.</option>
+                                        <option value="scum">Trên bề mặt cốc nước vôi xuất hiện lớp váng trắng đục dày (kết tủa CaCO₃).</option>
+                                        <option value="blue">Nước vôi chuyển sang màu xanh tím đậm.</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr class="bg-white">
+                                <td class="p-3.5 font-bold text-slate-800">
+                                    Chuông B<br>
+                                    <span class="text-xs font-normal text-slate-500">(Chỉ có cốc nước vôi B – đối chứng)</span>
+                                </td>
+                                <td class="p-3.5">
+                                    <select id="ansTableB" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                        <option value="">-- Chọn hiện tượng quan sát được ở Chuông B --</option>
+                                        <option value="clear">Bề mặt nước vôi hầu như không thay đổi, vẫn trong suốt.</option>
+                                        <option value="scum">Xuất hiện lớp váng trắng dày hơn cả cốc A.</option>
+                                        <option value="boil">Nước vôi sôi mạnh và bốc hơi hết.</option>
+                                    </select>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Conclusion Select -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <label class="block text-sm font-bold text-slate-800">
+                        2. Rút ra kết luận khoa học từ thí nghiệm:
+                    </label>
+                    <div class="grid sm:grid-cols-2 gap-2.5 text-sm">
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-teal-400">
+                            <input type="radio" name="conclusionRadio" value="wrong1" class="mt-1">
+                            <span>Hạt nảy mầm chỉ hút khí carbon dioxide (CO₂) và thải ra khí oxygen (O₂).</span>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-teal-400">
+                            <input type="radio" name="conclusionRadio" value="correct" class="mt-1">
+                            <span>Quá trình hô hấp tế bào ở thực vật (hạt đang nảy mầm) thải ra khí carbon dioxide (CO₂).</span>
+                        </label>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <button onclick="gradeTableAndConclusion()" class="px-5 py-2.5 rounded-xl bg-tealLab-600 hover:bg-tealLab-700 text-white text-sm font-bold transition shadow-sm">
+                            ✓ Kiểm tra Bảng 27.1 &amp; Kết luận
+                        </button>
+                        <span id="tableGradeMsg" class="text-sm font-bold"></span>
+                    </div>
+                    <div id="tableExplainBox" class="hidden p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950 leading-relaxed">
+                        <strong>✅ Giải thích chuẩn SGK:</strong> Trong chuông A, các hạt đậu đang nảy mầm hô hấp tế bào mạnh, thải ra nhiều khí <strong>CO₂</strong>. Khí CO₂ tác dụng với nước vôi trong Ca(OH)₂ tạo kết tủa trắng <strong>CaCO₃</strong> nổi thành lớp váng đục trên bề mặt cốc A. Ở chuông B không có hạt nảy mầm nên lượng CO₂ rất ít, nước vôi vẫn trong. → <strong>Kết luận: Hô hấp tế bào ở thực vật thải ra khí carbon dioxide (CO₂).</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. CÂU HỎI CUỐI BÀI (CÂU 1 & CÂU 2) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
+                <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-base">❓</span>
+                    Trả lời các câu hỏi thảo luận SGK (Trang 117)
+                </h2>
+
+                <!-- Question 1 (3 sub-questions) -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+                    <h3 class="font-bold text-slate-900 text-base">Câu 1. Trong bước chuẩn bị hạt nảy mầm:</h3>
+                    <div id="q1Container" class="space-y-3">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+                <!-- Question 2 -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <h3 class="font-bold text-slate-900 text-base">Câu 2. Tại sao hạt giống để lâu sau khi thu hoạch thì sức nảy mầm giảm?</h3>
+                    <div class="space-y-2 text-sm">
+                        <button onclick="checkQ2(false, this)" class="q2-opt w-full text-left p-3 rounded-xl bg-white border border-slate-200 hover:border-teal-400 transition">
+                            A. Vì hạt để lâu sẽ chuyển hoá hoàn toàn thành chất khoáng không tan.
+                        </button>
+                        <button onclick="checkQ2(true, this)" class="q2-opt w-full text-left p-3 rounded-xl bg-white border border-slate-200 hover:border-teal-400 transition">
+                            B. Vì trong quá trình bảo quản, hạt vẫn hô hấp chậm làm tiêu hao dần chất dinh dưỡng dự trữ và phôi hạt yếu/lão hoá dần.
+                        </button>
+                        <button onclick="checkQ2(false, this)" class="q2-opt w-full text-left p-3 rounded-xl bg-white border border-slate-200 hover:border-teal-400 transition">
+                            C. Vì hạt để lâu hấp thụ quá nhiều ánh sáng nên không cần nảy mầm nữa.
+                        </button>
+                    </div>
+                    <div id="q2Feedback" class="hidden p-3 rounded-xl text-xs sm:text-sm font-medium"></div>
+                </div>
+            </div>
+
+            <!-- 3. CÂU 3: THỬ THÁCH LÀM GIÁ ĐỖ CÙNG LAN (INTERACTIVE MATCHING) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-1">CÂU 3 – VẬN DỤNG THỰC TIỄN</span>
+                        <h2 class="text-xl font-extrabold text-slate-800">🌱 Thử thách làm giá đỗ sạch cùng bạn Lan</h2>
+                        <p class="text-sm text-slate-600 mt-1">
+                            Hãy ghép đúng <strong>ý nghĩa khoa học</strong> tương ứng với từng bước làm giá đỗ từ hạt đậu xanh mà mẹ đã hướng dẫn Lan!
+                        </p>
+                    </div>
+                </div>
+
+                <div id="beanSproutChallenge" class="space-y-3">
+                    <!-- Rendered dynamically via JS -->
+                </div>
+
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                    <button onclick="gradeLanChallenge()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition shadow-sm">
+                        ✓ Kiểm tra lời giải thích làm giá đỗ
+                    </button>
+                    <span id="lanChallengeFeedback" class="text-sm font-bold"></span>
+                </div>
+            </div>
+
+            <!-- 4. PHIẾU TỔNG KẾT & SAO CHÉP BÁO CÁO -->
+            <div class="bg-gradient-to-br from-tealLab-900 to-emerald-800 text-white rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-lg sm:text-xl font-extrabold flex items-center gap-2">
+                        🏆 Tổng kết buổi thực hành Bài 27
+                    </h3>
+                    <p class="text-sm text-teal-100 mt-1">
+                        Tổng điểm tương tác của bạn: <strong id="finalScoreText" class="text-amber-300 text-base">0 / 100 điểm</strong>. Bạn có thể sao chép phiếu báo cáo chuẩn để dán vào vở hoặc nộp bài!
+                    </p>
+                </div>
+                <button onclick="copyLabReport()" class="shrink-0 px-5 py-3 rounded-xl bg-white hover:bg-teal-50 text-tealLab-900 font-extrabold text-sm shadow transition flex items-center gap-2">
+                    📋 Sao chép Phiếu báo cáo thực hành
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="text-center py-4 text-xs text-slate-500 border-t border-slate-200 bg-white mt-8">
+        Ứng dụng mô phỏng tương tác • KHTN 7 – Bài 27: Thực hành Hô hấp ở thực vật
+    </footer>
+
+    <!-- ==================== OBJECTIVE MODAL ==================== -->
+    <div id="objectiveModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 fade-in">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-extrabold text-tealLab-800 flex items-center gap-2">🎯 Mục tiêu Bài 27</h3>
+                <button onclick="closeObjectiveModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed mb-4">
+                <strong>• Mục tiêu cốt lõi:</strong> Tiến hành được thí nghiệm về hô hấp tế bào ở thực vật thông qua sự nảy mầm của hạt.
+            </p>
+            <div class="p-3.5 rounded-2xl bg-teal-50 border border-teal-200 text-xs sm:text-sm text-teal-900 space-y-1.5 mb-5">
+                <p><strong>1.</strong> Biết cách chuẩn bị hạt nảy mầm đúng kỹ thuật (chọn hạt, ngâm nước ấm 40°C, giữ ẩm, ủ 30–35°C).</p>
+                <p><strong>2.</strong> Bố trí được thí nghiệm đối chứng (Chuông A có hạt nảy mầm và Chuông B không có hạt).</p>
+                <p><strong>3.</strong> Giải thích được hiện tượng nước vôi trong hoá đục/tạo váng trắng nhờ phản ứng với khí CO₂ và vận dụng giải thích quy trình làm giá đỗ.</p>
+            </div>
+            <button onclick="closeObjectiveModal()" class="w-full py-2.5 rounded-xl bg-tealLab-600 hover:bg-tealLab-700 text-white font-bold text-sm transition">
+                Đã hiểu – Bắt đầu thực hành!
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-4">
+        <div id="toastInner" class="px-4 py-3 rounded-2xl shadow-xl text-sm font-bold text-white bg-slate-900 flex items-center gap-2 max-w-xs sm:max-w-sm">
+            <span id="toastText">Thông báo</span>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+    <script>
+        /* ==============================================================
+           GLOBAL STATE & SOUND ENGINE (Tone.js)
+        ============================================================== */
+        const state = {
+            currentStage: 1,
+            soundEnabled: true,
+            toneStarted: false,
+            pointsAwarded: {}, // key -> points to avoid double counting
+            score: 0,
+
+            // Stage 1
+            prepCollected: new Set(),
+
+            // Stage 2
+            currentSubStep: 1,
+            badSeedsRemaining: 5,
+            soakDone: false,
+            petriLayer: 0,
+            incDone: false,
+            incInterval: null,
+
+            // Stage 3
+            selectedTrayItem: null,
+            placed: {
+                seeds: false,
+                beakerA: false,
+                beakerB: false
+            },
+            expMinute: 0,
+            expTimer: null,
+            bellsLifted: false,
+            expCompletedOnce: false
+        };
+
+        let synth = null;
+
+        function initAudio() {
+            if (!state.soundEnabled) return;
+            try {
+                if (!state.toneStarted && typeof Tone !== 'undefined') {
+                    Tone.start();
+                    synth = new Tone.Synth({
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.01, decay: 0.12, sustain: 0.05, release: 0.25 }
+                    }).toDestination();
+                    synth.volume.value = -12;
+                    state.toneStarted = true;
+                }
+            } catch (err) {
+                // Silent fail if browser blocks audio
+            }
+        }
+
+        function playSound(type) {
+            if (!state.soundEnabled) return;
+            initAudio();
+            if (!synth) return;
+            try {
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease('C5', '32n', now);
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease('E5', '16n', now);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.09);
+                    synth.triggerAttackRelease('C6', '8n', now + 0.18);
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease('A3', '16n', now);
+                    synth.triggerAttackRelease('F3', '16n', now + 0.1);
+                } else if (type === 'water') {
+                    synth.triggerAttackRelease('D5', '32n', now);
+                    synth.triggerAttackRelease('F5', '32n', now + 0.07);
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            document.getElementById('soundIcon').textContent = state.soundEnabled ? '🔊' : '🔇';
+            document.getElementById('soundLabel').textContent = state.soundEnabled ? 'Âm thanh' : 'Đã tắt';
+            showToast(state.soundEnabled ? 'Đã bật âm thanh hiệu ứng' : 'Đã tắt âm thanh', 'info');
+        }
+
+        function awardPoints(key, pts, msg) {
+            if (state.pointsAwarded[key]) return;
+            state.pointsAwarded[key] = pts;
+            state.score = Object.values(state.pointsAwarded).reduce((a, b) => a + b, 0);
+            if (state.score > 100) state.score = 100;
+            document.getElementById('headerScore').textContent = `${state.score} / 100 điểm`;
+            document.getElementById('finalScoreText').textContent = `${state.score} / 100 điểm`;
+            if (msg) showToast(`+${pts} điểm • ${msg}`, 'success');
+        }
+
+        let toastTimeout = null;
+        function showToast(text, variant = 'info') {
+            const box = document.getElementById('toastBox');
+            const inner = document.getElementById('toastInner');
+            const label = document.getElementById('toastText');
+            label.textContent = text;
+
+            inner.className = 'px-4 py-3 rounded-2xl shadow-xl text-sm font-bold text-white flex items-center gap-2 max-w-xs sm:max-w-sm ';
+            if (variant === 'success') inner.className += 'bg-emerald-600';
+            else if (variant === 'error') inner.className += 'bg-rose-600';
+            else if (variant === 'warn') inner.className += 'bg-amber-600';
+            else inner.className += 'bg-slate-900';
+
+            box.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add('opacity-0', 'translate-y-4');
+            }, 3000);
+        }
+
+        function openObjectiveModal() {
+            document.getElementById('objectiveModal').classList.remove('hidden');
+        }
+        function closeObjectiveModal() {
+            document.getElementById('objectiveModal').classList.add('hidden');
+        }
+
+        /* ==============================================================
+           NAVIGATION BETWEEN 4 MAIN STAGES
+        ============================================================== */
+        function switchStage(stageNum) {
+            playSound('click');
+            state.currentStage = stageNum;
+            document.querySelectorAll('.stage-panel').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`stage-${stageNum}`);
+            if (target) target.classList.remove('hidden');
+
+            for (let i = 1; i <= 4; i++) {
+                const btn = document.getElementById(`tabBtn-${i}`);
+                const num = btn.querySelector('.tab-num');
+                if (i === stageNum) {
+                    btn.className = 'stage-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 rounded-xl text-xs sm:text-sm font-bold transition border-2 bg-teal-50 border-tealLab-600 text-tealLab-800 shadow-sm';
+                    num.className = 'w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 tab-num bg-tealLab-600 text-white';
+                } else {
+                    btn.className = 'stage-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 rounded-xl text-xs sm:text-sm font-bold transition border-2 bg-white border-slate-200 text-slate-600 hover:border-teal-300 hover:text-tealLab-700';
+                    num.className = 'w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 tab-num bg-slate-100 text-slate-600';
+                }
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* ==============================================================
+           STAGE 1: PREP ITEMS & MINI QUIZ
+        ============================================================== */
+        const prepItems = [
+            { id: 'bell', icon: '🔔', name: '2 Chuông thuỷ tinh', tag: 'Thiết bị', desc: 'Tạo không gian kín cho Chuông A (có hạt nảy mầm) và Chuông B (đối chứng) để giữ khí CO₂ không thoát ra ngoài.' },
+            { id: 'petri', icon: '🧫', name: 'Đĩa Petri', tag: 'Dụng cụ', desc: 'Dùng để lót bông ẩm và rải đều hạt đậu xanh trong quá trình ủ nảy mầm và đặt vào Chuông A.' },
+            { id: 'beaker', icon: '🥛', name: 'Cốc thuỷ tinh & Nhãn', tag: 'Dụng cụ', desc: 'Đựng nước ấm 40°C để ngâm hạt và đựng nước vôi trong (có dán nhãn cốc A và cốc B).' },
+            { id: 'thermo', icon: '🌡️', name: 'Nhiệt kế & Nước ấm 40°C', tag: 'Thiết bị', desc: 'Kiểm soát chính xác nhiệt độ nước ấm (~40°C) khi ngâm hạt để kích thích hạt hút nước nhanh mà không làm chết phôi.' },
+            { id: 'cotton', icon: '☁️', name: 'Bông y tế / Giấy thấm', tag: 'Dụng cụ', desc: 'Thấm nước lót dưới và đậy trên hạt đậu để duy trì độ ẩm liên tục nhưng vẫn đủ thoáng khí (O₂).' },
+            { id: 'incubator', icon: '🔥', name: 'Tủ ấm (30°C – 35°C)', tag: 'Thiết bị', desc: 'Duy trì nhiệt độ ấm tối ưu cho enzyme hô hấp tế bào hoạt động mạnh, giúp hạt nảy mầm nhanh và đều.' },
+            { id: 'seeds', icon: '🫛', name: 'Hạt đậu xanh (vỏ mềm)', tag: 'Mẫu vật', desc: 'Nên chọn hạt có vỏ mềm như đậu xanh, đậu đen, đậu đỏ, lạc, hạt cải... hạt chắc, không vỡ, không mọt.' },
+            { id: 'limewater', icon: '🧪', name: 'Nước vôi trong Ca(OH)₂', tag: 'Hoá chất', desc: 'Thuốc thử đặc hiệu nhận biết khí CO₂: Nước vôi trong tác dụng với CO₂ tạo kết tủa trắng (CaCO₃).' }
+        ];
+
+        function renderPrepGrid() {
+            const grid = document.getElementById('prepGrid');
+            grid.innerHTML = prepItems.map(item => {
+                const collected = state.prepCollected.has(item.id);
+                return `
+                    <button onclick="selectPrepItem('${item.id}')"
+                        class="text-left p-3.5 rounded-2xl border-2 transition flex flex-col justify-between gap-2 ${collected
+                            ? 'bg-teal-50/70 border-tealLab-500 shadow-sm'
+                            : 'bg-white border-slate-200 hover:border-teal-300 hover:bg-slate-50'}">
+                        <div class="flex items-start justify-between w-full">
+                            <span class="text-3xl">${item.icon}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${collected ? 'bg-tealLab-600 text-white' : 'bg-slate-100 text-slate-500'}">
+                                ${collected ? '✓ Đã chuẩn bị' : item.tag}
+                            </span>
+                        </div>
+                        <div class="font-bold text-xs sm:text-sm text-slate-800 leading-snug">${item.name}</div>
+                    </button>
+                `;
+            }).join('');
+            document.getElementById('prepCount').textContent = `${state.prepCollected.size}/${prepItems.length}`;
+        }
+
+        function selectPrepItem(id) {
+            playSound('click');
+            const item = prepItems.find(x => x.id === id);
+            if (!item) return;
+            state.prepCollected.add(id);
+            document.getElementById('inspectorIcon').textContent = item.icon;
+            document.getElementById('inspectorTitle').textContent = `${item.name} (${item.tag})`;
+            document.getElementById('inspectorDesc').textContent = item.desc;
+            renderPrepGrid();
+
+            if (state.prepCollected.size === prepItems.length) {
+                playSound('success');
+                awardPoints('prep_all', 10, 'Hoàn tất kiểm kê dụng cụ thí nghiệm!');
+            }
+        }
+
+        function collectAllPrepItems() {
+            prepItems.forEach(i => state.prepCollected.add(i.id));
+            renderPrepGrid();
+            selectPrepItem('limewater');
+        }
+
+        function checkPrepQuiz(qNum, isCorrect, btn) {
+            const buttons = document.querySelectorAll(`.prep-q${qNum}`);
+            buttons.forEach(b => b.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-400', 'bg-rose-50'));
+            const fb = document.getElementById(`prepQ${qNum}Feedback`);
+            fb.classList.remove('hidden');
+
+            if (isCorrect) {
+                playSound('success');
+                btn.classList.add('border-emerald-500', 'bg-emerald-50', 'font-bold');
+                fb.className = 'text-xs mt-2 font-bold text-emerald-700';
+                fb.textContent = qNum === 1
+                    ? '✅ Chính xác! Hạt vỏ mềm dễ thấm nước, phôi nhanh hoạt động và nảy mầm đều.'
+                    : '✅ Chính xác! CO₂ + Ca(OH)₂ → CaCO₃↓ (kết tủa trắng đục) + H₂O.';
+                awardPoints(`prep_q${qNum}`, 5, `Trả lời đúng câu chuẩn bị ${qNum}`);
+            } else {
+                playSound('error');
+                btn.classList.add('border-rose-400', 'bg-rose-50');
+                fb.className = 'text-xs mt-2 font-bold text-rose-600';
+                fb.textContent = '❌ Chưa chính xác, bạn đọc lại phần I – Chuẩn bị và chọn lại nhé!';
+            }
+        }
+
+        /* ==============================================================
+           STAGE 2: STEP 1 – GERMINATION (4 SUB-STEPS)
+        ============================================================== */
+        function goSubStep(n) {
+            playSound('click');
+            state.currentSubStep = n;
+            document.querySelectorAll('.substep-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`substep-${n}`).classList.remove('hidden');
+
+            for (let i = 1; i <= 4; i++) {
+                const b = document.getElementById(`subBtn-${i}`);
+                if (i === n) {
+                    b.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-tealLab-800 shadow-sm';
+                } else {
+                    b.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+                }
+            }
+        }
+
+        // --- Sub-step 1a: Interactive Seed Sorting ---
+        const seedCoords = [
+            { x: 100, y: 88, bad: false }, { x: 145, y: 78, bad: true, kind: 'bug' }, { x: 192, y: 92, bad: false },
+            { x: 82, y: 132, bad: true, kind: 'broken' }, { x: 128, y: 120, bad: false }, { x: 170, y: 122, bad: false },
+            { x: 215, y: 132, bad: false }, { x: 75, y: 175, bad: false }, { x: 118, y: 162, bad: true, kind: 'broken' },
+            { x: 158, y: 162, bad: false }, { x: 198, y: 168, bad: true, kind: 'bug' }, { x: 225, y: 178, bad: false },
+            { x: 102, y: 210, bad: false }, { x: 146, y: 205, bad: false }, { x: 186, y: 212, bad: false },
+            { x: 152, y: 238, bad: true, kind: 'broken' }, { x: 122, y: 232, bad: false }
+        ];
+
+        function initSeedSorting() {
+            state.badSeedsRemaining = seedCoords.filter(s => s.bad).length;
+            document.getElementById('badSeedsLeft').textContent = state.badSeedsRemaining;
+            document.getElementById('nextFrom1a').disabled = true;
+            document.getElementById('sortFeedback').innerHTML = '👆 Nhấn vào <strong>5 hạt bị vỡ (nâu xám) hoặc bị mọt (có chấm đen)</strong> để loại bỏ!';
+
+            const layer = document.getElementById('beansLayer');
+            layer.innerHTML = seedCoords.map((s, idx) => {
+                const rot = (idx * 37) % 180;
+                if (!s.bad) {
+                    return `
+                        <g class="bean-btn" onclick="clickSeed(${idx}, false, this)" transform="translate(${s.x}, ${s.y}) rotate(${rot})">
+                            <ellipse cx="0" cy="0" rx="13" ry="9" fill="#4d7c0f" stroke="#365314" stroke-width="1.5"/>
+                            <ellipse cx="-2" cy="-2" rx="4" ry="2" fill="#84cc16" opacity="0.7"/>
+                            <rect x="-2" y="5" width="4" height="2" rx="1" fill="#fef9c3"/>
+                        </g>
+                    `;
+                } else if (s.kind === 'bug') {
+                    return `
+                        <g class="bean-btn" onclick="clickSeed(${idx}, true, this)" transform="translate(${s.x}, ${s.y}) rotate(${rot})">
+                            <ellipse cx="0" cy="0" rx="13" ry="9" fill="#854d0e" stroke="#422006" stroke-width="1.5"/>
+                            <circle cx="3" cy="-1" r="3" fill="#1c1917"/>
+                            <circle cx="-4" cy="2" r="2" fill="#1c1917"/>
+                        </g>
+                    `;
+                } else {
+                    return `
+                        <g class="bean-btn" onclick="clickSeed(${idx}, true, this)" transform="translate(${s.x}, ${s.y}) rotate(${rot})">
+                            <path d="M-12 -2 Q-6 -10 4 -7 L1 1 L9 5 Q2 10 -10 6 Z" fill="#a16207" stroke="#451a03" stroke-width="1.5"/>
+                            <line x1="-2" y1="-6" x2="2" y2="6" stroke="#fef3c7" stroke-width="1.5"/>
+                        </g>
+                    `;
+                }
+            }).join('');
+        }
+
+        function clickSeed(idx, isBad, el) {
+            if (el.dataset.removed === '1') return;
+            const fb = document.getElementById('sortFeedback');
+            if (isBad) {
+                playSound('click');
+                el.dataset.removed = '1';
+                el.style.opacity = '0';
+                el.style.pointerEvents = 'none';
+                state.badSeedsRemaining--;
+                document.getElementById('badSeedsLeft').textContent = state.badSeedsRemaining;
+
+                if (state.badSeedsRemaining === 0) {
+                    playSound('success');
+                    fb.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 font-bold';
+                    fb.textContent = '🎉 Tuyệt vời! Bạn đã loại bỏ hết hạt vỡ và hạt bị mọt. Chỉ còn những hạt đậu chắc khỏe!';
+                    document.getElementById('nextFrom1a').disabled = false;
+                    awardPoints('step1a', 10, 'Chọn hạt chắc khỏe thành công!');
+                } else {
+                    fb.className = 'p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-sm text-teal-900';
+                    fb.textContent = `👍 Đã loại bỏ 1 hạt hỏng! Còn lại ${state.badSeedsRemaining} hạt hỏng cần tìm.`;
+                }
+            } else {
+                playSound('error');
+                fb.className = 'p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900';
+                fb.textContent = '⚠️ Đây là hạt đậu xanh căng chắc! Hãy giữ lại nó và chỉ nhấn vào hạt bị vỡ hoặc có lỗ mọt đen nhé.';
+            }
+        }
+
+        // --- Sub-step 1b: Soaking Beans in 40°C Water ---
+        function renderSoakBeans(swollen = false) {
+            const g = document.getElementById('soakBeansGroup');
+            const r = swollen ? 1.24 : 1;
+            const pos = [
+                [105,244],[125,247],[145,245],[166,247],[188,244],
+                [114,235],[135,234],[156,235],[178,235],[125,226],[147,225],[168,226]
+            ];
+            g.innerHTML = pos.map(([x, y], i) => `
+                <ellipse cx="${x}" cy="${y}" rx="${(8.5 * r).toFixed(1)}" ry="${(5.8 * r).toFixed(1)}"
+                    transform="rotate(${(i * 23) % 40 - 20} ${x} ${y})"
+                    fill="${swollen ? '#65a30d' : '#4d7c0f'}" stroke="#365314" stroke-width="1.2"
+                    style="transition: all 0.6s ease;"/>
+            `).join('');
+        }
+
+        function updateSoakTemp(val) {
+            const temp = Number(val);
+            document.getElementById('soakTempDisplay').textContent = `${temp}°C`;
+            // Mercury height mapping: 15 -> y=125 h=25; 80 -> y=30 h=120
+            const ratio = (temp - 15) / (80 - 15);
+            const h = 25 + ratio * 95;
+            const y = 150 - h;
+            const merc = document.getElementById('thermoMercury');
+            merc.setAttribute('y', y.toFixed(1));
+            merc.setAttribute('height', h.toFixed(1));
+
+            document.getElementById('steamLines').setAttribute('opacity', temp >= 55 ? '0.85' : temp >= 38 ? '0.35' : '0');
+
+            const disp = document.getElementById('soakTempDisplay');
+            if (temp >= 38 && temp <= 42) disp.className = 'text-lg font-extrabold text-emerald-600';
+            else if (temp > 55) disp.className = 'text-lg font-extrabold text-rose-600';
+            else disp.className = 'text-lg font-extrabold text-sky-600';
+        }
+
+        function runSoaking() {
+            const temp = Number(document.getElementById('soakTempSlider').value);
+            const fb = document.getElementById('soakFeedback');
+            const water = document.getElementById('soakWaterPath');
+
+            // Fill water animation
+            water.setAttribute('d', 'M80 135 L220 135 L215 245 Q213 258 195 258 L105 258 Q87 258 85 245 Z');
+            playSound('water');
+
+            if (temp < 36) {
+                playSound('error');
+                renderSoakBeans(false);
+                fb.className = 'p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-sm text-sky-900';
+                fb.innerHTML = `❄️ Nước <strong>${temp}°C</strong> hơi nguội, vỏ hạt mềm chậm hơn. Hãy điều chỉnh nhiệt độ về khoảng <strong>38°C – 42°C (tối ưu 40°C)</strong> và thử lại nhé!`;
+            } else if (temp > 45) {
+                playSound('error');
+                renderSoakBeans(false);
+                fb.className = 'p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-900 font-semibold';
+                fb.innerHTML = `🔥 Nguy hiểm! Nước <strong>${temp}°C</strong> quá nóng sẽ làm biến tính enzyme và chết phôi hạt, hạt không thể nảy mầm! Hãy hạ về khoảng <strong>40°C</strong>.`;
+            } else {
+                playSound('success');
+                renderSoakBeans(true);
+                state.soakDone = true;
+                document.getElementById('nextFrom1b').disabled = false;
+                fb.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 font-bold';
+                fb.innerHTML = `✅ Tuyệt vời! Sau 2 giờ ngâm nước ấm <strong>${temp}°C</strong>, hạt đã hút căng nước, vỏ mềm và kích hoạt enzyme hô hấp!`;
+                awardPoints('step1b', 10, 'Ngâm hạt ở nhiệt độ nước ấm chuẩn 40°C!');
+            }
+        }
+
+        // --- Sub-step 1c & 1d: Moist Cotton Layers in Petri Dish ---
+        function renderPetriBeans() {
+            const g = document.getElementById('layerPetriBeans');
+            let html = '';
+            for (let i = 0; i < 20; i++) {
+                const angle = (i / 20) * Math.PI * 2;
+                const rad = i % 2 === 0 ? 74 : 42;
+                const x = 150 + Math.cos(angle) * rad;
+                const y = 150 + Math.sin(angle) * rad;
+                html += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="10" ry="7" transform="rotate(${i * 35} ${x.toFixed(1)} ${y.toFixed(1)})" fill="#65a30d" stroke="#365314" stroke-width="1.3"/>`;
+            }
+            html += `<ellipse cx="150" cy="150" rx="10" ry="7" fill="#65a30d" stroke="#365314" stroke-width="1.3"/>`;
+            g.innerHTML = html;
+        }
+
+        function doPetriLayer(step) {
+            if (step !== state.petriLayer + 1) return;
+            playSound('click');
+            state.petriLayer = step;
+
+            if (step === 1) {
+                document.getElementById('layerBottomCotton').setAttribute('opacity', '1');
+                markPetriBtnDone(1, '✓ Đã lót đáy');
+                enablePetriBtn(2, 'Thực hiện');
+            } else if (step === 2) {
+                document.getElementById('layerPetriBeans').setAttribute('opacity', '1');
+                markPetriBtnDone(2, '✓ Đã rải đều');
+                enablePetriBtn(3, 'Thực hiện');
+            } else if (step === 3) {
+                document.getElementById('layerTopCotton').setAttribute('opacity', '1');
+                markPetriBtnDone(3, '✓ Đã đậy ẩm');
+                playSound('success');
+                document.getElementById('nextFrom1cd').disabled = false;
+                awardPoints('step1cd', 10, 'Hoàn tất lót bông ẩm đĩa Petri!');
+            }
+        }
+
+        function markPetriBtnDone(n, text) {
+            const btn = document.getElementById(`petriStepBtn-${n}`);
+            const chk = document.getElementById(`petriCheck-${n}`);
+            btn.className = 'w-full text-left p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 font-bold text-sm text-emerald-900 transition flex items-center justify-between';
+            btn.disabled = true;
+            chk.className = 'text-xs px-2 py-0.5 rounded-full bg-emerald-600 text-white';
+            chk.textContent = text;
+        }
+
+        function enablePetriBtn(n, text) {
+            const btn = document.getElementById(`petriStepBtn-${n}`);
+            const chk = document.getElementById(`petriCheck-${n}`);
+            btn.disabled = false;
+            btn.className = 'w-full text-left p-3.5 rounded-xl border-2 border-teal-500 bg-teal-50 hover:bg-teal-100 font-bold text-sm text-teal-900 transition flex items-center justify-between';
+            chk.className = 'text-xs px-2 py-0.5 rounded-full bg-white text-teal-700';
+            chk.textContent = text;
+        }
+
+        function resetPetriLayers() {
+            state.petriLayer = 0;
+            document.getElementById('layerBottomCotton').setAttribute('opacity', '0');
+            document.getElementById('layerPetriBeans').setAttribute('opacity', '0');
+            document.getElementById('layerTopCotton').setAttribute('opacity', '0');
+            document.getElementById('nextFrom1cd').disabled = true;
+
+            enablePetriBtn(1, 'Thực hiện');
+            [2, 3].forEach(n => {
+                const btn = document.getElementById(`petriStepBtn-${n}`);
+                const chk = document.getElementById(`petriCheck-${n}`);
+                btn.disabled = true;
+                btn.className = 'w-full text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 font-bold text-sm text-slate-500 transition flex items-center justify-between disabled:opacity-50';
+                chk.className = 'text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-600';
+                chk.textContent = `Chờ bước ${n - 1}`;
+            });
+        }
+
+        // --- Sub-step 1e: Incubator Sprouting ---
+        function renderSproutingBeans(progress = 0) {
+            // progress: 0 to 1
+            const g = document.getElementById('sproutingBeansGroup');
+            const spots = [
+                [112, 72], [142, 65], [172, 74],
+                [95, 102], [126, 98], [156, 102], [184, 104],
+                [108, 130], [140, 132], [170, 128]
+            ];
+            g.innerHTML = spots.map(([x, y], i) => {
+                const len = progress * 16;
+                const dir = (i % 2 === 0 ? 1 : -1);
+                return `
+                    <g transform="translate(${x}, ${y}) rotate(${i * 33})">
+                        ${progress > 0.1 ? `<path d="M4 0 Q${(4 + len * 0.6).toFixed(1)} ${(dir * len * 0.45).toFixed(1)} ${(4 + len).toFixed(1)} ${(dir * len * 0.25).toFixed(1)}" stroke="#fef08a" stroke-width="3.2" fill="none" stroke-linecap="round"/>` : ''}
+                        <ellipse cx="0" cy="0" rx="8.5" ry="6" fill="#65a30d" stroke="#365314" stroke-width="1.3"/>
+                    </g>
+                `;
+            }).join('');
+        }
+
+        function updateIncTemp(val) {
+            document.getElementById('incTempLed').textContent = `${val}°C`;
+        }
+
+        function startIncubation() {
+            const temp = Number(document.getElementById('incTempSlider').value);
+            const fb = document.getElementById('incFeedback');
+            const dot = document.getElementById('incStatusDot');
+
+            if (temp < 25) {
+                playSound('error');
+                fb.className = 'p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-sm text-sky-900';
+                fb.innerHTML = `❄️ Nhiệt độ <strong>${temp}°C</strong> quá thấp, hoạt động hô hấp yếu nên hạt nảy mầm rất chậm. Hãy chỉnh về khoảng <strong>30°C – 35°C</strong>!`;
+                return;
+            }
+            if (temp > 38) {
+                playSound('error');
+                fb.className = 'p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-900';
+                fb.innerHTML = `🔥 Nhiệt độ <strong>${temp}°C</strong> quá cao làm giảm hoạt tính enzyme hô hấp và dễ làm thối hạt! Hãy chỉnh về khoảng <strong>30°C – 35°C</strong>.`;
+                return;
+            }
+
+            playSound('click');
+            clearInterval(state.incInterval);
+            dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+            document.getElementById('startIncBtn').disabled = true;
+
+            let hour = 0;
+            state.incInterval = setInterval(() => {
+                hour += 2;
+                document.getElementById('sproutTimeBadge').textContent = `Thời gian ủ: ${hour} giờ`;
+                renderSproutingBeans(hour / 24);
+                if (hour >= 24) {
+                    clearInterval(state.incInterval);
+                    state.incDone = true;
+                    playSound('success');
+                    dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                    document.getElementById('startIncBtn').disabled = false;
+                    document.getElementById('goToStage3Btn').disabled = false;
+                    fb.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 font-bold';
+                    fb.innerHTML = `🌱 Thành công! Ở nhiệt độ <strong>${temp}°C</strong>, hạt đậu xanh đã nảy mầm trắng đều, sẵn sàng cho thí nghiệm với 2 chuông thuỷ tinh!`;
+                    awardPoints('step1e', 10, 'Ủ hạt nảy mầm thành công trong tủ ấm!');
+                }
+            }, 140);
+        }
+
+        /* ==============================================================
+           STAGE 3: STEP 2 & 3 – BELL JAR VIRTUAL LAB
+        ============================================================== */
+        function selectTrayItem(itemKey) {
+            if (state.placed[itemKey]) return;
+            playSound('click');
+            state.selectedTrayItem = itemKey;
+
+            document.querySelectorAll('.tray-item').forEach(b => {
+                b.classList.remove('border-tealLab-600', 'bg-teal-50', 'ring-2', 'ring-teal-400');
+            });
+            const active = document.getElementById(`tray-${itemKey}`);
+            if (active) active.classList.add('border-tealLab-600', 'bg-teal-50', 'ring-2', 'ring-teal-400');
+
+            document.getElementById('setupHint').innerHTML = `👉 Đã chọn vật phẩm! Bây giờ hãy nhấn vào <strong>Chuông A</strong> hoặc <strong>Chuông B</strong> phía dưới để đặt vào.`;
+        }
+
+        function placeInBell(bell) {
+            if (!state.selectedTrayItem) {
+                if (!isSetupComplete()) {
+                    showToast('Hãy chọn 1 mẫu vật ở khay phía trên trước khi nhấn vào chuông!', 'warn');
+                }
+                return;
+            }
+
+            const item = state.selectedTrayItem;
+
+            // Validate pedagogical placement
+            if (bell === 'A' && (item === 'seeds' || item === 'beakerA')) {
+                playSound('click');
+                state.placed[item] = true;
+                document.getElementById(item === 'seeds' ? 'bellA-seeds' : 'bellA-beaker').setAttribute('opacity', '1');
+                markTrayItemPlaced(item);
+                state.selectedTrayItem = null;
+                updateBellSetupStatus();
+            } else if (bell === 'B' && item === 'beakerB') {
+                playSound('click');
+                state.placed.beakerB = true;
+                document.getElementById('bellB-beaker').setAttribute('opacity', '1');
+                markTrayItemPlaced(item);
+                state.selectedTrayItem = null;
+                updateBellSetupStatus();
+            } else {
+                playSound('error');
+                if (bell === 'B' && item === 'seeds') {
+                    showToast('Chuông B là chuông đối chứng (KHÔNG đặt hạt nảy mầm). Hãy đặt đĩa hạt vào Chuông A!', 'error');
+                } else if (bell === 'A' && item === 'beakerB') {
+                    showToast('Cốc nhãn B phải đặt vào Chuông B nhé!', 'error');
+                } else if (bell === 'B' && item === 'beakerA') {
+                    showToast('Cốc nhãn A phải đặt vào Chuông A nhé!', 'error');
+                }
+            }
+        }
+
+        function markTrayItemPlaced(itemKey) {
+            const btn = document.getElementById(`tray-${itemKey}`);
+            if (!btn) return;
+            btn.className = 'tray-item px-3.5 py-2 rounded-xl bg-emerald-50 border-2 border-emerald-400 text-emerald-800 text-xs sm:text-sm font-bold flex items-center gap-2 opacity-65 cursor-default';
+            btn.textContent = '✓ ' + btn.textContent.replace(/^✓\s*/, '');
+        }
+
+        function autoSetupBells() {
+            state.placed.seeds = true;
+            state.placed.beakerA = true;
+            state.placed.beakerB = true;
+            state.selectedTrayItem = null;
+            document.getElementById('bellA-seeds').setAttribute('opacity', '1');
+            document.getElementById('bellA-beaker').setAttribute('opacity', '1');
+            document.getElementById('bellB-beaker').setAttribute('opacity', '1');
+            ['seeds', 'beakerA', 'beakerB'].forEach(markTrayItemPlaced);
+            updateBellSetupStatus();
+        }
+
+        function isSetupComplete() {
+            return state.placed.seeds && state.placed.beakerA && state.placed.beakerB;
+        }
+
+        function updateBellSetupStatus() {
+            const stA = document.getElementById('statusA');
+            const stB = document.getElementById('statusB');
+
+            if (state.placed.seeds && state.placed.beakerA) {
+                stA.className = 'mt-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 text-center font-bold';
+                stA.textContent = '✓ Chuông A đã sẵn sàng (Đĩa hạt nảy mầm + Cốc nước vôi A)';
+            } else {
+                const missing = [];
+                if (!state.placed.seeds) missing.push('Đĩa hạt nảy mầm');
+                if (!state.placed.beakerA) missing.push('Cốc nước vôi A');
+                stA.textContent = `Còn thiếu: ${missing.join(' + ')}`;
+            }
+
+            if (state.placed.beakerB) {
+                stB.className = 'mt-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 text-center font-bold';
+                stB.textContent = '✓ Chuông B đã sẵn sàng (Cốc nước vôi B đối chứng)';
+            }
+
+            if (isSetupComplete()) {
+                playSound('success');
+                document.getElementById('runExpBtn').disabled = false;
+                document.getElementById('runExpBtn').classList.add('pulse-cta');
+                document.getElementById('expTimeSlider').disabled = false;
+                document.getElementById('setupHint').innerHTML = '✅ <strong>Bố trí hoàn hảo theo Hình 27.3!</strong> Hãy nhấn <strong>"Bắt đầu thí nghiệm (1 giờ)"</strong> ở bảng điều khiển bên dưới.';
+                awardPoints('step2_setup', 10, 'Bố trí chính xác thí nghiệm Chuông A & Chuông B!');
+            }
+        }
+
+        function toggleMolecularOverlay() {
+            const show = document.getElementById('molecularToggle').checked;
+            const molA = document.getElementById('moleculesA');
+            molA.setAttribute('opacity', (show && state.expMinute > 0 && !state.bellsLifted) ? '1' : '0');
+        }
+
+        function startBellSimulation() {
+            if (!isSetupComplete()) return;
+            playSound('click');
+            clearInterval(state.expTimer);
+            document.getElementById('runExpBtn').classList.remove('pulse-cta');
+
+            if (state.bellsLifted) toggleLiftBells();
+            if (state.expMinute >= 60) state.expMinute = 0;
+
+            state.expTimer = setInterval(() => {
+                state.expMinute += 2;
+                if (state.expMinute >= 60) {
+                    state.expMinute = 60;
+                    clearInterval(state.expTimer);
+                    playSound('success');
+                    document.getElementById('liftBellBtn').disabled = false;
+                    document.getElementById('liftBellBtn').classList.add('pulse-cta');
+                    document.getElementById('reactionBanner').classList.remove('hidden');
+                    if (!state.expCompletedOnce) {
+                        state.expCompletedOnce = true;
+                        awardPoints('step3_obs', 10, 'Hoàn thành quan sát thí nghiệm sau 1 giờ!');
+                    }
+                }
+                setExperimentMinute(state.expMinute);
+            }, 130);
+        }
+
+        function setExperimentMinute(minute) {
+            state.expMinute = minute;
+            document.getElementById('expTimeSlider').value = minute;
+            document.getElementById('expTimerText').textContent = `${String(minute).padStart(2, '0')} phút`;
+
+            const p = minute / 60; // 0 -> 1
+
+            // Update CO2 digital sensor
+            const co2A = (0.04 + p * 3.85).toFixed(2);
+            document.getElementById('co2MeterA').textContent = `CO₂: ${co2A}%`;
+            document.getElementById('co2MeterA').className = p > 0.3
+                ? 'font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-900'
+                : 'font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700';
+
+            // Update Beaker A turbidity & white CaCO3 crust
+            const scumA = document.getElementById('beakerA-scum');
+            scumA.setAttribute('fill-opacity', (p * 0.96).toFixed(2));
+            scumA.setAttribute('stroke-width', (1 + p * 2).toFixed(1));
+
+            const liqA = document.getElementById('beakerA-liquid');
+            liqA.setAttribute('fill', p > 0.35 ? '#f1f5f9' : '#e0f2fe');
+            liqA.setAttribute('fill-opacity', (0.7 + p * 0.25).toFixed(2));
+
+            document.getElementById('beakerA-flakes').setAttribute('opacity', p > 0.2 ? ((p - 0.2) / 0.8).toFixed(2) : '0');
+            document.getElementById('mistA').setAttribute('opacity', (p * 0.8).toFixed(2));
+
+            // Molecular overlay
+            toggleMolecularOverlay();
+
+            // Status descriptions
+            if (minute >= 60) {
+                document.getElementById('liftBellBtn').disabled = false;
+                document.getElementById('reactionBanner').classList.remove('hidden');
+                document.getElementById('statusA').textContent = '🔬 Sau 1 giờ: Xuất hiện lớp váng trắng đục dày (CaCO₃) trên mặt cốc A!';
+                document.getElementById('statusB').textContent = '🔬 Sau 1 giờ: Nước vôi trong cốc B vẫn trong suốt, hầu như không đổi.';
+            } else if (minute > 15) {
+                document.getElementById('statusA').textContent = `⏳ Phút ${minute}: Hạt nảy mầm đang thải nhiều CO₂, bắt đầu tạo kết tủa trắng...`;
+            }
+        }
+
+        function toggleLiftBells() {
+            playSound('click');
+            state.bellsLifted = !state.bellsLifted;
+            const domeA = document.getElementById('bellDomeA');
+            const domeB = document.getElementById('bellDomeB');
+            const btn = document.getElementById('liftBellBtn');
+            const zoomPanel = document.getElementById('zoomInspectPanel');
+
+            btn.classList.remove('pulse-cta');
+
+            if (state.bellsLifted) {
+                domeA.classList.add('bell-jar-lifted');
+                domeB.classList.add('bell-jar-lifted');
+                btn.textContent = '⬇ Đậy lại 2 chuông thuỷ tinh';
+                zoomPanel.classList.remove('hidden');
+                document.getElementById('moleculesA').setAttribute('opacity', '0');
+            } else {
+                domeA.classList.remove('bell-jar-lifted');
+                domeB.classList.remove('bell-jar-lifted');
+                btn.textContent = '🔍 Mở 2 chuông & Soi bề mặt cốc';
+                zoomPanel.classList.add('hidden');
+                toggleMolecularOverlay();
+            }
+        }
+
+        function resetBellExperiment() {
+            clearInterval(state.expTimer);
+            state.placed = { seeds: false, beakerA: false, beakerB: false };
+            state.selectedTrayItem = null;
+            state.expMinute = 0;
+            if (state.bellsLifted) toggleLiftBells();
+
+            ['bellA-seeds', 'bellA-beaker', 'bellB-beaker'].forEach(id => {
+                document.getElementById(id).setAttribute('opacity', '0');
+            });
+
+            // Reset tray buttons
+            const labels = {
+                seeds: '🌱 Đĩa hạt đậu nảy mầm',
+                beakerA: '🥛 Cốc nước vôi trong (nhãn A)',
+                beakerB: '🥛 Cốc nước vôi trong (nhãn B)'
+            };
+            Object.entries(labels).forEach(([k, txt]) => {
+                const btn = document.getElementById(`tray-${k}`);
+                btn.className = 'tray-item px-3.5 py-2 rounded-xl bg-white border-2 border-slate-200 hover:border-teal-500 text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm transition';
+                btn.textContent = txt;
+            });
+
+            setExperimentMinute(0);
+            document.getElementById('runExpBtn').disabled = true;
+            document.getElementById('liftBellBtn').disabled = true;
+            document.getElementById('expTimeSlider').disabled = true;
+            document.getElementById('reactionBanner').classList.add('hidden');
+            document.getElementById('statusA').className = 'mt-2 p-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-600 text-center font-medium';
+            document.getElementById('statusA').textContent = 'Chưa đặt đủ mẫu vật (Cần: Đĩa hạt nảy mầm + Cốc nước vôi A)';
+            document.getElementById('statusB').className = 'mt-2 p-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-600 text-center font-medium';
+            document.getElementById('statusB').textContent = 'Chưa đặt mẫu vật (Cần: Cốc nước vôi B làm đối chứng)';
+            showToast('Đã đặt lại bàn thí nghiệm Chuông A & B', 'info');
+        }
+
+        /* ==============================================================
+           STAGE 4: TABLE 27.1, DISCUSSION QUESTIONS & LAN'S BEAN SPROUTS
+        ============================================================== */
+        function gradeTableAndConclusion() {
+            const a = document.getElementById('ansTableA').value;
+            const b = document.getElementById('ansTableB').value;
+            const concl = document.querySelector('input[name="conclusionRadio"]:checked')?.value;
+            const msg = document.getElementById('tableGradeMsg');
+
+            if (!a || !b || !concl) {
+                playSound('error');
+                msg.className = 'text-sm font-bold text-amber-600';
+                msg.textContent = '⚠️ Vui lòng chọn đầy đủ cả Chuông A, Chuông B và Kết luận!';
+                return;
+            }
+
+            if (a === 'scum' && b === 'clear' && concl === 'correct') {
+                playSound('success');
+                msg.className = 'text-sm font-bold text-emerald-700';
+                msg.textContent = '🎉 Hoàn hảo! Bảng 27.1 và Kết luận hoàn toàn chính xác!';
+                document.getElementById('tableExplainBox').classList.remove('hidden');
+                awardPoints('table27_1', 10, 'Hoàn thành chính xác Bảng 27.1 & Kết luận!');
+            } else {
+                playSound('error');
+                msg.className = 'text-sm font-bold text-rose-600';
+                msg.textContent = '❌ Có mục chưa đúng. Gợi ý: Cốc A có lớp váng trắng đục CaCO₃, Cốc B vẫn trong suốt!';
+            }
+        }
+
+        // Question 1 data (3 sub-items)
+        const q1Items = [
+            {
+                id: 'q1_1',
+                q: '– Mục đích của việc ngâm hạt trong nước (nước ấm 40°C) là gì?',
+                options: [
+                    { text: 'Làm mềm vỏ hạt, giúp hạt hút đủ nước và kích thích enzyme hô hấp hoạt động để hạt nhanh nảy mầm.', ok: true },
+                    { text: 'Làm sạch màu xanh của vỏ hạt để dễ quan sát khí oxygen.', ok: false },
+                    { text: 'Ngăn không cho hạt tiếp xúc với không khí.', ok: false }
+                ],
+                explain: 'Nước là dung môi và môi trường cho các phản ứng hô hấp tế bào; nước ấm ~40°C làm mềm vỏ, đẩy nhanh tốc độ hút nước và kích thích phôi phát triển.'
+            },
+            {
+                id: 'q1_2',
+                q: '– Lót bông hoặc giấy đã thấm nước rồi đặt trong đĩa Petri có tác dụng gì?',
+                options: [
+                    { text: 'Cung cấp chất khoáng cho hạt quang hợp ngay trong đĩa.', ok: false },
+                    { text: 'Giữ độ ẩm liên tục cho hạt nảy mầm nhưng vẫn đảm bảo thoáng khí (có O₂), tránh làm hạt bị ngập úng.', ok: true },
+                    { text: 'Giữ cho hạt không bị lăn ra ngoài đĩa Petri.', ok: false }
+                ],
+                explain: 'Bông/giấy ẩm duy trì độ ẩm đều đặn cho quá trình nảy mầm mà không gây thiếu khí oxygen như khi ngâm ngập nước liên tục.'
+            },
+            {
+                id: 'q1_3',
+                q: '– Tại sao sau khi hạt được ngâm nước lại để trong tủ ấm khoảng 30°C – 35°C hoặc nhiệt độ phòng?',
+                options: [
+                    { text: 'Vì đây là khoảng nhiệt độ tối ưu cho hoạt động của enzyme hô hấp tế bào, giúp hạt nảy mầm nhanh và đều.', ok: true },
+                    { text: 'Vì ở nhiệt độ này nước vôi trong sẽ tự tạo kết tủa trắng.', ok: false },
+                    { text: 'Vì nhiệt độ cao hơn 30°C giúp tiêu diệt hết phôi hạt.', ok: false }
+                ],
+                explain: 'Cường độ hô hấp tế bào phụ thuộc chặt chẽ vào nhiệt độ; 30°C – 35°C là khoảng nhiệt độ thuận lợi nhất cho sự nảy mầm của đa số hạt đậu.'
+            }
+        ];
+
+        function renderQ1() {
+            const box = document.getElementById('q1Container');
+            box.innerHTML = q1Items.map((item, idx) => `
+                <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2">
+                    <p class="font-semibold text-sm text-slate-800">${item.q}</p>
+                    <div class="space-y-1.5 text-xs sm:text-sm">
+                        ${item.options.map((opt, oIdx) => `
+                            <button onclick="checkQ1(${idx}, ${opt.ok}, this)"
+                                class="q1-btn-${idx} w-full text-left px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 hover:border-teal-400 transition">
+                                ${String.fromCharCode(65 + oIdx)}. ${opt.text}
+                            </button>
+                        `).join('')}
+                    </div>
+                    <p id="q1Fb-${idx}" class="hidden text-xs font-medium pt-1"></p>
+                </div>
+            `).join('');
+        }
+
+        function checkQ1(idx, isOk, btn) {
+            document.querySelectorAll(`.q1-btn-${idx}`).forEach(b => b.classList.remove('bg-emerald-50', 'border-emerald-500', 'bg-rose-50', 'border-rose-400'));
+            const fb = document.getElementById(`q1Fb-${idx}`);
+            fb.classList.remove('hidden');
+
+            if (isOk) {
+                playSound('success');
+                btn.classList.add('bg-emerald-50', 'border-emerald-500', 'font-bold');
+                fb.className = 'text-xs font-bold text-emerald-700 pt-1';
+                fb.textContent = `✅ Chính xác! ${q1Items[idx].explain}`;
+                awardPoints(`q1_${idx}`, 3, `Trả lời đúng Câu 1 (ý ${idx + 1})`);
+            } else {
+                playSound('error');
+                btn.classList.add('bg-rose-50', 'border-rose-400');
+                fb.className = 'text-xs font-bold text-rose-600 pt-1';
+                fb.textContent = '❌ Chưa chính xác, bạn suy nghĩ thêm về vai trò của nước, độ ẩm và nhiệt độ nhé!';
+            }
+        }
+
+        function checkQ2(isOk, btn) {
+            document.querySelectorAll('.q2-opt').forEach(b => b.classList.remove('bg-emerald-50', 'border-emerald-500', 'bg-rose-50', 'border-rose-400'));
+            const fb = document.getElementById('q2Feedback');
+            fb.classList.remove('hidden');
+
+            if (isOk) {
+                playSound('success');
+                btn.classList.add('bg-emerald-50', 'border-emerald-500', 'font-bold');
+                fb.className = 'p-3 rounded-xl text-xs sm:text-sm font-medium bg-emerald-50 border border-emerald-200 text-emerald-900';
+                fb.innerHTML = '✅ <strong>Chính xác!</strong> Hạt giống dù ở trạng thái nghỉ vẫn diễn ra hô hấp tế bào mức độ chậm. Để càng lâu, chất dinh dưỡng dự trữ (tinh bột, protein, lipid) bị tiêu hao dần và tế bào phôi già yếu đi, làm giảm tỉ lệ và sức nảy mầm.';
+                awardPoints('q2_seed', 6, 'Giải thích đúng Câu 2 về bảo quản hạt giống!');
+            } else {
+                playSound('error');
+                btn.classList.add('bg-rose-50', 'border-rose-400');
+                fb.className = 'p-3 rounded-xl text-xs sm:text-sm font-medium bg-rose-50 border border-rose-200 text-rose-800';
+                fb.textContent = '❌ Chưa đúng! Gợi ý: Hạt sống luôn duy trì quá trình hô hấp tế bào chậm trong thời gian bảo quản.';
+            }
+        }
+
+        // Question 3: Lan's Bean Sprouts 4-step Matching
+        const lanSteps = [
+            {
+                step: 'Bước 1: Lọc bỏ những hạt lép, mọt hoặc bị vỡ.',
+                correctKey: 'filter',
+                explanation: 'Loại bỏ hạt không có khả năng nảy mầm, tránh bị thối hỏng làm ô nhiễm và hỏng cả mẻ giá đỗ.'
+            },
+            {
+                step: 'Bước 2: Để hạt đậu trong rổ (rá) và chà xát.',
+                correctKey: 'rub',
+                explanation: 'Làm sạch bụi bẩn và làm mỏng/xước nhẹ lớp vỏ cứng bên ngoài, giúp hạt hút nước nhanh và nảy mầm đều hơn.'
+            },
+            {
+                step: 'Bước 3: Ngâm hạt đậu trong nước ấm (40°C – 45°C) khoảng 2 – 3 giờ.',
+                correctKey: 'soak',
+                explanation: 'Giúp vỏ hạt mềm, hạt hút đủ nước và nhiệt độ ấm kích thích hô hấp tế bào giúp phôi sớm nảy mầm.'
+            },
+            {
+                step: 'Bước 4: Cho vào dụng cụ làm giá, để chỗ tối và cho "uống nước" mỗi ngày 2 lần.',
+                correctKey: 'dark_water',
+                explanation: 'Cấp đủ độ ẩm nhưng thoát nước tốt (đủ O₂ cho hô hấp); để chỗ tối giúp thân giá trắng, mập, giòn, không bị xanh và đắng (không quang hợp tạo diệp lục).'
+            }
+        ];
+
+        const lanMeanings = [
+            { key: 'soak', label: 'Làm mềm vỏ, cung cấp đủ nước và nhiệt độ ấm kích thích enzyme hô hấp giúp hạt nhanh nảy mầm.' },
+            { key: 'dark_water', label: 'Giữ ẩm + thoáng khí cho hô hấp; tránh ánh sáng để thân giá trắng, dài, giòn, không bị xanh đắng.' },
+            { key: 'filter', label: 'Giữ lại hạt chắc khoẻ, loại bỏ hạt hỏng để tỉ lệ nảy mầm cao và không bị thối lây sang hạt khác.' },
+            { key: 'rub', label: 'Rửa sạch bụi bẩn và làm xước/mỏng nhẹ lớp vỏ hạt để hạt dễ thấm nước, nảy mầm đều hơn.' }
+        ];
+
+        function renderLanChallenge() {
+            const container = document.getElementById('beanSproutChallenge');
+            container.innerHTML = lanSteps.map((s, idx) => `
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 grid md:grid-cols-12 gap-3 items-center">
+                    <div class="md:col-span-5 font-bold text-sm text-slate-800 flex items-start gap-2">
+                        <span class="w-6 h-6 rounded-full bg-amber-500 text-white text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                        <span>${s.step}</span>
+                    </div>
+                    <div class="md:col-span-7">
+                        <select id="lanSelect-${idx}" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="">-- Chọn ý nghĩa khoa học của Bước ${idx + 1} --</option>
+                            ${lanMeanings.map(m => `<option value="${m.key}">${m.label}</option>`).join('')}
+                        </select>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function gradeLanChallenge() {
+            let correctCount = 0;
+            lanSteps.forEach((s, idx) => {
+                const sel = document.getElementById(`lanSelect-${idx}`);
+                sel.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-400', 'bg-rose-50');
+                if (sel.value === s.correctKey) {
+                    correctCount++;
+                    sel.classList.add('border-emerald-500', 'bg-emerald-50');
+                } else {
+                    sel.classList.add('border-rose-400', 'bg-rose-50');
+                }
+            });
+
+            const fb = document.getElementById('lanChallengeFeedback');
+            if (correctCount === lanSteps.length) {
+                playSound('success');
+                fb.className = 'text-sm font-bold text-emerald-700';
+                fb.textContent = '🎉 Xuất sắc! Bạn đã giải thích đúng toàn bộ 4 bước làm giá đỗ sạch!';
+                awardPoints('q3_lan', 15, 'Hoàn thành thử thách làm giá đỗ cùng bạn Lan!');
+            } else {
+                playSound('error');
+                fb.className = 'text-sm font-bold text-rose-600';
+                fb.textContent = `Đúng ${correctCount}/4 bước. Hãy kiểm tra lại các ô viền đỏ nhé!`;
+            }
+        }
+
+        /* ==============================================================
+           COPY REPORT (using document.execCommand for iframe safety)
+        ============================================================== */
+        function copyLabReport() {
+            const reportText = `BÁO CÁO THỰC HÀNH – BÀI 27: HÔ HẤP Ở THỰC VẬT (KHTN 7)
+--------------------------------------------------
+I. MỤC TIÊU:
+Tiến hành thí nghiệm về hô hấp tế bào ở thực vật thông qua sự nảy mầm của hạt.
+
+II. KẾT QUẢ THÍ NGHIỆM (BẢNG 27.1):
+- Chuông A (có đĩa hạt nảy mầm + cốc nước vôi trong A): Trên bề mặt cốc nước vôi trong xuất hiện lớp váng trắng đục khá dày (kết tủa CaCO3).
+- Chuông B (chỉ có cốc nước vôi trong B – đối chứng): Bề mặt nước vôi hầu như không thay đổi, vẫn trong suốt.
+
+III. GIẢI THÍCH & KẾT LUẬN:
+- Giải thích: Hạt đậu đang nảy mầm hô hấp mạnh, thải ra nhiều khí carbon dioxide (CO2). Khí CO2 tác dụng với nước vôi trong Ca(OH)2 tạo kết tủa trắng CaCO3 (lớp váng trắng trên cốc A). Chuông B không có hạt nên lượng CO2 rất ít, nước vôi vẫn trong.
+- Kết luận: Quá trình hô hấp tế bào ở thực vật (hạt nảy mầm) thải ra khí carbon dioxide (CO2).
+
+IV. VẬN DỤNG:
+- Ngâm nước ấm (~40°C) giúp mềm vỏ, kích thích hạt hút nước và enzyme hô hấp.
+- Lót bông ẩm giữ ẩm liên tục mà vẫn đủ O2 cho hô hấp.
+- Ủ 30°C – 35°C là nhiệt độ tối ưu cho sự nảy mầm.
+- Điểm thực hành tương tác đạt được: ${state.score}/100 điểm.`;
+
+            const ta = document.createElement('textarea');
+            ta.value = reportText;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                playSound('success');
+                showToast('📋 Đã sao chép Phiếu báo cáo thực hành vào bộ nhớ tạm!', 'success');
+            } catch (e) {
+                showToast('Không thể sao chép tự động, vui lòng thử lại.', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        /* ==============================================================
+           APP INITIALIZATION ON WINDOW LOAD
+        ============================================================== */
+        window.onload = function () {
+            renderPrepGrid();
+            initSeedSorting();
+            renderSoakBeans(false);
+            updateSoakTemp(25);
+            renderPetriBeans();
+            renderSproutingBeans(0);
+            renderQ1();
+            renderLanChallenge();
+            switchStage(1);
+            goSubStep(1);
+        };
+    </script>
+</body>
+</html>
